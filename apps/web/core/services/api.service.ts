@@ -30,7 +30,18 @@ export abstract class APIService {
       (error) => {
         if (error.response && error.response.status === 401) {
           const currentPath = window.location.pathname;
-          window.location.replace(`/${currentPath ? `?next_path=${currentPath}` : ``}`);
+          // The entry page ("/") runs its own current-user request on mount;
+          // when the session is expired that request 401s too, and redirecting
+          // "/" to "/?next_path=/" reloads the page in an endless loop instead of
+          // letting the sign-in screen render. Only bounce away from private
+          // routes.
+          // The query string goes along too: an invite link keeps its
+          // invitation id and token there, and they have to survive sign-in.
+          if (currentPath !== "/") {
+            window.location.replace(
+              `/${currentPath ? `?next_path=${encodeURIComponent(currentPath + window.location.search)}` : ``}`
+            );
+          }
         }
         // Pespo: peça com bloqueio aberto não vai para "Aprovada"; o aviso diz o que falta
         if (error.response?.status === 400 && isApprovalBlockedError(error.response.data)) {

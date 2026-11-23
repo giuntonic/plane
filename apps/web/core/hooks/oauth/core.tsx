@@ -25,6 +25,8 @@ export const useCoreOAuthConfig = (oauthActionText: string): TOAuthConfigs => {
   const searchParams = useSearchParams();
   // query params
   const next_path = searchParams.get("next_path");
+  // encoded, so a next_path carrying its own query string reaches the API whole
+  const nextPathQuery = next_path ? `?next_path=${encodeURIComponent(next_path)}` : ``;
   // theme
   const { resolvedTheme } = useTheme();
   // store hooks
@@ -43,7 +45,7 @@ export const useCoreOAuthConfig = (oauthActionText: string): TOAuthConfigs => {
       text: t("ui.oauth_action_with_provider", { action: oauthActionText, provider: "Google" }),
       icon: <img src={googleLogo} height={18} width={18} alt={t("ui.google_logo")} />,
       onClick: () => {
-        window.location.assign(`${API_BASE_URL}/auth/google/${next_path ? `?next_path=${next_path}` : ``}`);
+        window.location.assign(`${API_BASE_URL}/auth/google/${nextPathQuery}`);
       },
       enabled: config?.is_google_enabled,
     },
@@ -59,7 +61,7 @@ export const useCoreOAuthConfig = (oauthActionText: string): TOAuthConfigs => {
         />
       ),
       onClick: () => {
-        window.location.assign(`${API_BASE_URL}/auth/github/${next_path ? `?next_path=${next_path}` : ``}`);
+        window.location.assign(`${API_BASE_URL}/auth/github/${nextPathQuery}`);
       },
       enabled: config?.is_github_enabled,
     },
@@ -68,7 +70,7 @@ export const useCoreOAuthConfig = (oauthActionText: string): TOAuthConfigs => {
       text: t("ui.oauth_action_with_provider", { action: oauthActionText, provider: "GitLab" }),
       icon: <img src={gitlabLogo} height={18} width={18} alt={t("ui.gitlab_logo")} />,
       onClick: () => {
-        window.location.assign(`${API_BASE_URL}/auth/gitlab/${next_path ? `?next_path=${next_path}` : ``}`);
+        window.location.assign(`${API_BASE_URL}/auth/gitlab/${nextPathQuery}`);
       },
       enabled: config?.is_gitlab_enabled,
     },
@@ -77,7 +79,7 @@ export const useCoreOAuthConfig = (oauthActionText: string): TOAuthConfigs => {
       text: t("ui.oauth_action_with_provider", { action: oauthActionText, provider: "Gitea" }),
       icon: <img src={giteaLogo} height={18} width={18} alt={t("ui.gitea_logo")} />,
       onClick: () => {
-        window.location.assign(`${API_BASE_URL}/auth/gitea/${next_path ? `?next_path=${next_path}` : ``}`);
+        window.location.assign(`${API_BASE_URL}/auth/gitea/${nextPathQuery}`);
       },
       enabled: config?.is_gitea_enabled,
     },
