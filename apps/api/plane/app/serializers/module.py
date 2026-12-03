@@ -14,6 +14,7 @@ from .project import ProjectLiteSerializer
 from django.core.validators import URLValidator
 from django.core.exceptions import ValidationError
 
+from plane.utils.content_validator import validate_html_content
 from plane.db.models import (
     Cycle,
     User,
@@ -89,6 +90,14 @@ class ModuleWriteSerializer(BaseSerializer):
         target_date = data.get("target_date", instance.target_date if instance else None)
         if start_date is not None and target_date is not None and start_date > target_date:
             raise serializers.ValidationError("Start date cannot exceed target date")
+
+        # description_html is a JSONField: sanitize HTML strings, leave other JSON values as they are.
+        # Pespo: fica antes da regra do ciclo, que pode sair mais cedo.
+        if isinstance(data.get("description_html"), str) and data["description_html"]:
+            is_valid, _, sanitized_html = validate_html_content(data["description_html"])
+            if not is_valid:
+                raise serializers.ValidationError({"error": "html content is not valid"})
+            data["description_html"] = sanitized_html
 
         # Pespo: o módulo só existe dentro de um ciclo.
         cycle = data["cycle"] if "cycle" in data else (instance.cycle if instance else None)
