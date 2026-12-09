@@ -4,7 +4,7 @@
  * See the LICENSE file for details.
  */
 
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { observer } from "mobx-react";
 import { createPortal } from "react-dom";
 import { usePopper } from "react-popper";
@@ -22,6 +22,7 @@ import { useUserProfile } from "@/hooks/store/user";
 import { useDropdown } from "@/hooks/use-dropdown";
 // components
 import { DropdownButton } from "./buttons";
+import { DateTextInput } from "./date-text-input";
 // constants
 import { BUTTON_VARIANTS_WITH_TEXT } from "./constants";
 // types
@@ -73,6 +74,8 @@ export const DateDropdown = observer(function DateDropdown(props: Props) {
   } = props;
   // states
   const [isOpen, setIsOpen] = useState(defaultOpen);
+  // Pespo: mês exibido controlado, para o calendário acompanhar a data digitada
+  const [month, setMonth] = useState<Date>(() => getDate(value) ?? new Date());
   // refs
   const dropdownRef = useRef<HTMLDivElement | null>(null);
   // hooks
@@ -107,6 +110,11 @@ export const DateDropdown = observer(function DateDropdown(props: Props) {
     onOpen,
     setIsOpen,
   });
+
+  useEffect(() => {
+    const date = getDate(value);
+    if (date) setMonth(date);
+  }, [value]);
 
   const dropdownOnChange = (val: Date | null) => {
     onChange(val);
@@ -165,6 +173,7 @@ export const DateDropdown = observer(function DateDropdown(props: Props) {
   );
 
   return (
+    // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- aviso anterior à 1.10; o onKeyDown é o do dropdown
     <ComboDropDown
       as="div"
       ref={dropdownRef}
@@ -191,11 +200,24 @@ export const DateDropdown = observer(function DateDropdown(props: Props) {
               style={styles.popper}
               {...attributes.popper}
             >
+              <div className="px-3 pt-3">
+                <DateTextInput
+                  label={placeholder}
+                  value={getDate(value)}
+                  minDate={minDate}
+                  maxDate={maxDate}
+                  onCommit={(date) => {
+                    setMonth(date);
+                    dropdownOnChange(date);
+                  }}
+                />
+              </div>
               <Calendar
-                className="rounded-md border border-subtle p-3"
+                className="rounded-md p-3"
                 captionLayout="dropdown"
                 selected={getDate(value)}
-                defaultMonth={getDate(value)}
+                month={month}
+                onMonthChange={setMonth}
                 onSelect={(date: Date | undefined) => {
                   dropdownOnChange(date ?? null);
                 }}
