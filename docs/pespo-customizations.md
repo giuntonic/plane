@@ -1256,6 +1256,27 @@ original):
 
 ---
 
+## 1.10 — Gantt: hierarquia, checklist com data, cores e "Seu trabalho" (2026-12-09)
+
+- **Hierarquia:** subitens aparecem logo abaixo do item-pai (recolhíveis; o que o usuário recolhe fica
+  guardado no navegador, chave `pespo-gantt-collapsed`). Item cujo pai não está na lista continua solto.
+  Lógica pura em `gantt-chart/hierarchy/rows.ts` (`buildGanttRows`); contexto em `hierarchy/context.tsx`.
+- **Checklist com data:** itens de checklist que têm `due_date` aparecem como losangos (só leitura) sob o
+  item. Linhas virtuais com id `cl:<id>` (`extraBlockData` em `IssuesTimeLineStore`); não entram na
+  seleção em massa, não arrastam e não têm setas. Dados vêm de
+  `GET /api/workspaces/<slug>/checklist-items/dated/?issue_ids=a,b` (até 500 itens por chamada;
+  respeita a visibilidade de projetos e convidados).
+- **Colorir por** (seletor no cabeçalho): estado (padrão), prioridade, projeto, responsável, ciclo, módulo,
+  etiqueta. Guardado no navegador por layout/visão (`pespo-gantt-color-by:<store>:<id>`), não no servidor.
+- **Visual:** linha vertical de "hoje"; preenchimento da barra pelo progresso (subitens do gantt + itens
+  de checklist com data; itens de checklist sem data não entram na conta); contorno vermelho em item
+  atrasado (data final passada e estado não concluído/cancelado).
+- **"Seu trabalho":** layout Gantt nas abas atribuídos/criados/inscritos (`profile_issues.gantt_chart`).
+  Sem projeto na rota, a permissão de editar e a atualização de datas vão pelo projeto de cada item.
+- **Reordenar** (arrastar na lateral) fica desligado quando há hierarquia visível.
+- **Não feito nesta versão:** setas de dependência e sombreado de feriados (precisam de endpoint/fonte de
+  dados novos).
+
 ## Integração com o Google Calendar — sincronização nos dois sentidos, reuniões e calendário (2026-09-24)
 
 A conexão pessoal com o Google Calendar já existia (agenda "Plane" com as tarefas atribuídas, só de ida,

@@ -18,6 +18,7 @@ import { VIEWS_LIST } from "@/components/gantt-chart/data";
 import { useTimeLineChartStore } from "@/hooks/use-timeline-chart";
 //
 import { GANTT_BREADCRUMBS_HEIGHT } from "../constants";
+import { isChecklistRowId } from "../hierarchy/rows";
 
 type Props = {
   blockIds: string[];
@@ -27,12 +28,21 @@ type Props = {
   loaderTitle: string;
   toggleFullScreenMode: () => void;
   showToday: boolean;
+  headerExtra?: React.ReactNode;
 };
 
 export const GanttChartHeader = observer(function GanttChartHeader(props: Props) {
   const { t } = useTranslation();
-  const { blockIds, fullScreenMode, handleChartView, handleToday, loaderTitle, toggleFullScreenMode, showToday } =
-    props;
+  const {
+    blockIds,
+    fullScreenMode,
+    handleChartView,
+    handleToday,
+    loaderTitle,
+    toggleFullScreenMode,
+    showToday,
+    headerExtra,
+  } = props;
   // chart hook
   const { currentView } = useTimeLineChartStore();
 
@@ -43,13 +53,16 @@ export const GanttChartHeader = observer(function GanttChartHeader(props: Props)
     >
       <div className="ml-auto">
         <div className="ml-auto text-11 font-medium text-tertiary">
-          {blockIds ? `${blockIds.length} ${loaderTitle}` : t("common.loading")}
+          {blockIds ? `${blockIds.filter((id) => !isChecklistRowId(id)).length} ${loaderTitle}` : t("common.loading")}
         </div>
       </div>
 
+      {headerExtra}
+
       <div className="flex flex-wrap items-center gap-2">
         {VIEWS_LIST.map((chartView: any) => (
-          <div
+          <button
+            type="button"
             key={chartView?.key}
             className={cn(
               "cursor-pointer rounded-md bg-layer-transparent p-1 px-2 text-11 hover:bg-layer-transparent-hover",
@@ -60,7 +73,7 @@ export const GanttChartHeader = observer(function GanttChartHeader(props: Props)
             onClick={() => handleChartView(chartView?.key)}
           >
             {t(chartView?.i18n_title)}
-          </div>
+          </button>
         ))}
       </div>
 

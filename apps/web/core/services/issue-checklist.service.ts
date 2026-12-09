@@ -7,6 +7,7 @@
 // plane imports
 import { API_BASE_URL } from "@plane/constants";
 import type {
+  TDatedChecklistItem,
   TIssueChecklist,
   TIssueChecklistConvertResponse,
   TIssueChecklistItem,
@@ -29,6 +30,18 @@ export class IssueChecklistService extends APIService {
 
   async list(workspaceSlug: string, projectId: string, issueId: string): Promise<TIssueChecklistItem[]> {
     return this.get(this.baseUrl(workspaceSlug, projectId, issueId))
+      .then((response) => response?.data)
+      .catch((error) => {
+        throw error?.response?.data;
+      });
+  }
+
+  /** Linhas de checklist com data de vários itens de uma vez (gantt e calendário). Máx. 500 itens por chamada. */
+  async listDated(workspaceSlug: string, issueIds: string[]): Promise<TDatedChecklistItem[]> {
+    if (issueIds.length === 0) return [];
+    return this.get(`/api/workspaces/${workspaceSlug}/checklist-items/dated/`, {
+      params: { issue_ids: issueIds.slice(0, 500).join(",") },
+    })
       .then((response) => response?.data)
       .catch((error) => {
         throw error?.response?.data;
