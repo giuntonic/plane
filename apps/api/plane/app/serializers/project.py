@@ -17,6 +17,7 @@ from plane.utils.google_drive import is_valid_drive_id
 from plane.utils.client_notices import clean_client_notices
 from plane.utils.meeting_booking import clean_booking
 from plane.db.models import (
+    FileAsset,
     Project,
     ProjectMember,
     ProjectMemberInvite,
@@ -85,6 +86,16 @@ class ProjectSerializer(BaseSerializer):
         if value and not is_valid_drive_id(value):
             raise serializers.ValidationError(detail="INVALID_GOOGLE_DRIVE_FOLDER")
         return value or ""
+
+    def validate_cover_image_asset(self, value):
+        # Only this project's own cover asset (or null) can be linked
+        if value is not None and (
+            self.instance is None
+            or value.project_id != self.instance.id
+            or value.entity_type != FileAsset.EntityTypeContext.PROJECT_COVER
+        ):
+            raise serializers.ValidationError("Invalid asset.")
+        return value
 
     def validate_identifier(self, identifier):
         project_id = self.instance.id if self.instance else None
