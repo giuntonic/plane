@@ -84,6 +84,9 @@ class Module(ProjectBaseModel):
         max_length=20,
     )
     lead = models.ForeignKey("db.User", on_delete=models.SET_NULL, related_name="module_leads", null=True)
+    # Pespo: módulo vive dentro de um ciclo. Nulo só para os módulos antigos (a API exige o ciclo ao
+    # criar e na primeira edição); ver docs/pespo-customizations.md, "Ciclos e módulos".
+    cycle = models.ForeignKey("db.Cycle", on_delete=models.SET_NULL, related_name="modules", null=True, blank=True)
     members = models.ManyToManyField(
         settings.AUTH_USER_MODEL,
         blank=True,

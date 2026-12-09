@@ -49,6 +49,7 @@ from plane.db.models import (
     CycleUserProperties,
     Issue,
     Label,
+    Module,
     User,
     Project,
     UserRecentVisit,
@@ -57,6 +58,7 @@ from plane.utils.analytics_plot import burndown_plot
 from plane.bgtasks.recent_visited_task import recent_visited_task
 from plane.utils.host import base_host
 from plane.utils.cycle_transfer_issues import transfer_cycle_issues
+from plane.utils.cycle_transfer_modules import apply_module_transfers
 from .. import BaseAPIView, BaseViewSet
 from plane.bgtasks.webhook_task import model_activity
 from plane.utils.timezone_converter import convert_to_utc, user_timezone_converter
@@ -498,6 +500,8 @@ class CycleViewSet(BaseViewSet):
             notification=True,
             origin=base_host(request=request, is_app=True),
         )
+        # Pespo: os módulos do ciclo apagado ficam "sem ciclo" (o soft delete não dispara o SET_NULL).
+        Module.objects.filter(cycle_id=pk, project_id=project_id).update(cycle=None)
         # TODO: Soft delete the cycle break the onetoone relationship with cycle issue
         cycle.delete()
 
@@ -624,7 +628,16 @@ class TransferCycleIssueEndpoint(BaseAPIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        return Response({"message": "Success"}, status=status.HTTP_200_OK)
+        # Pespo: no fim do ciclo, cada módulo aberto pode ir para o próximo ciclo, ficar aqui ou ser concluído.
+        modules_result = apply_module_transfers(
+            slug=slug,
+            project_id=project_id,
+            cycle_id=cycle_id,
+            new_cycle_id=new_cycle_id,
+            decisions=request.data.get("modules") or [],
+        )
+
+        return Response({"message": "Success", "modules": modules_result}, status=status.HTTP_200_OK)
 
 
 class CycleUserPropertiesEndpoint(BaseAPIView):
