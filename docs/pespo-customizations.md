@@ -1224,6 +1224,38 @@ original):
 
 ---
 
+## 1.10 — Ciclos e módulos ligados (2026-12-09)
+
+- **Regra:** módulo só existe dentro de um ciclo. O ciclo define o período; o módulo é uma parte do
+  trabalho dentro dele. Itens de trabalho continuam podendo ficar **soltos** (sem ciclo, sem módulo, só um
+  dos dois) — o sistema apenas sugere.
+- **Banco:** `Module.cycle` (FK, `null=True`, `SET_NULL`), migration `0153_module_cycle`. Nulo só nos
+  módulos antigos; **nada foi migrado nem criado automaticamente**.
+- **API (`ModuleWriteSerializer`):** exige `cycle_id` ao criar; em módulo antigo sem ciclo, editar nome,
+  descrição, datas, estado, líder ou membros devolve 400 `cycle_id` ("a primeira edição pede o ciclo");
+  reordenar (`sort_order`) e `view_props` passam. O ciclo tem que ser do mesmo projeto e não arquivado.
+  As datas do módulo ficam dentro das do ciclo (data local do fuso do ciclo) e, na criação, herdam as dele.
+  Se o ciclo mudar de datas, os módulos fora do período não são alterados (só a próxima edição reclama).
+- **Apagar ciclo:** os módulos dele ficam "sem ciclo" (o soft delete não dispara o `SET_NULL`, então a
+  view faz o `update`).
+- **Fim do ciclo:** `POST …/cycles/<id>/transfer-issues/` aceita `modules: [{module_id, action}]` com
+  `move` (vai para o próximo ciclo; datas fora do novo período passam a ser as do novo ciclo), `keep`
+  (fica como histórico) ou `complete` (vira concluído). Só afeta módulos abertos do próprio ciclo
+  (`utils/cycle_transfer_modules.py`). Na interface, o modal de transferência ganhou o segundo passo.
+- **Recursos do projeto:** `PATCH projects/<id>/` não deixa ligar `module_view` com `cycle_view`
+  desligado (400) e, ao desligar `cycle_view`, desliga `module_view` junto. Na interface há confirmação.
+- **Interface:** campo "Ciclo" obrigatório no formulário do módulo (com as datas limitadas ao ciclo);
+  "Ciclo: X" nos cartões e linhas; listas agrupadas por ciclo (módulos antigos em "Sem ciclo");
+  seção "Módulos" no painel lateral do ciclo, com "Adicionar módulo" já ligado a ele; sugestão
+  "Adicionar também ao ciclo X?" ao pôr um item num módulo (`helpers/module-cycle-suggestion.tsx`, chamada
+  em `changeModulesInIssue`).
+- **Testes:** `tests/contract/app/test_module_cycle_app.py`.
+- **Deploy:** `api` (migration) e `web`. Rollback da migration: `migrate db 0152` (só remove a coluna).
+- **Risco de upgrade:** médio. Toca `Module`, `ModuleWriteSerializer`, `TransferCycleIssueEndpoint`,
+  `ProjectViewSet.partial_update`, `modules-list-view.tsx` e `transfer-issues-modal.tsx`.
+
+---
+
 ## Integração com o Google Calendar — sincronização nos dois sentidos, reuniões e calendário (2026-09-24)
 
 A conexão pessoal com o Google Calendar já existia (agenda "Plane" com as tarefas atribuídas, só de ida,

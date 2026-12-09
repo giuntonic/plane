@@ -353,9 +353,24 @@ class ProjectViewSet(BaseViewSet):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
+        # Pespo: módulos só existem dentro de ciclos. Desligar Ciclos desliga Módulos junto, e Módulos
+        # não pode ser ligado com Ciclos desligado.
+        feature_overrides = {}
+        if "cycle_view" in request.data or "module_view" in request.data:
+            next_cycle_view = request.data.get("cycle_view", project.cycle_view)
+            next_module_view = request.data.get("module_view", project.module_view)
+            if not next_cycle_view and next_module_view:
+                if "cycle_view" in request.data and "module_view" not in request.data:
+                    feature_overrides["module_view"] = False
+                else:
+                    return Response(
+                        {"error": "Modules require cycles to be enabled"},
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
+
         serializer = ProjectSerializer(
             project,
-            data={**request.data, "intake_view": intake_view},
+            data={**request.data, **feature_overrides, "intake_view": intake_view},
             context={"workspace_id": workspace.id},
             partial=True,
         )

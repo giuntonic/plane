@@ -3,6 +3,7 @@
 # See the LICENSE file for details.
 
 # Third Party imports
+import pytz
 from rest_framework import serializers
 
 # Module imports
@@ -14,6 +15,7 @@ from django.core.validators import URLValidator
 from django.core.exceptions import ValidationError
 
 from plane.db.models import (
+    Cycle,
     User,
     Module,
     ModuleMember,
@@ -23,9 +25,35 @@ from plane.db.models import (
 )
 
 
+# Pespo: campos cuja edição exige que o módulo (antigo) já esteja dentro de um ciclo.
+MODULE_FIELDS_THAT_REQUIRE_CYCLE = {
+    "name",
+    "description",
+    "description_text",
+    "description_html",
+    "start_date",
+    "target_date",
+    "status",
+    "lead",
+    "member_ids",
+}
+
+
+def cycle_date_bounds(cycle):
+    """Primeiro e último dia do ciclo (data local do ciclo), ou None onde o ciclo não tem data."""
+    tz = pytz.timezone(cycle.timezone or "UTC")
+    start = cycle.start_date.astimezone(tz).date() if cycle.start_date else None
+    end = cycle.end_date.astimezone(tz).date() if cycle.end_date else None
+    return start, end
+
+
 class ModuleWriteSerializer(BaseSerializer):
     lead_id = serializers.PrimaryKeyRelatedField(
         source="lead", queryset=User.objects.all(), required=False, allow_null=True
+    )
+    # Pespo: ciclo ao qual o módulo pertence.
+    cycle_id = serializers.PrimaryKeyRelatedField(
+        source="cycle", queryset=Cycle.objects.all(), required=False, allow_null=True
     )
     member_ids = serializers.ListField(
         child=serializers.PrimaryKeyRelatedField(queryset=User.objects.all()),
@@ -45,6 +73,7 @@ class ModuleWriteSerializer(BaseSerializer):
             "updated_at",
             "archived_at",
             "deleted_at",
+            "cycle",
         ]
 
     def to_representation(self, instance):
@@ -53,12 +82,44 @@ class ModuleWriteSerializer(BaseSerializer):
         return data
 
     def validate(self, data):
-        if (
-            data.get("start_date", None) is not None
-            and data.get("target_date", None) is not None
-            and data.get("start_date", None) > data.get("target_date", None)
-        ):
+        instance = self.instance
+        project = self.context.get("project") or (instance.project if instance else None)
+
+        start_date = data.get("start_date", instance.start_date if instance else None)
+        target_date = data.get("target_date", instance.target_date if instance else None)
+        if start_date is not None and target_date is not None and start_date > target_date:
             raise serializers.ValidationError("Start date cannot exceed target date")
+
+        # Pespo: o módulo só existe dentro de um ciclo.
+        cycle = data["cycle"] if "cycle" in data else (instance.cycle if instance else None)
+        if instance is None and cycle is None:
+            raise serializers.ValidationError({"cycle_id": "A module must belong to a cycle"})
+        if instance is not None and cycle is None and MODULE_FIELDS_THAT_REQUIRE_CYCLE & set(data.keys()):
+            # módulo antigo, sem ciclo: o ciclo é pedido na primeira edição
+            raise serializers.ValidationError({"cycle_id": "Choose the cycle this module belongs to"})
+        if cycle is not None:
+            if project is not None and cycle.project_id != project.id:
+                raise serializers.ValidationError({"cycle_id": "The cycle must belong to the same project"})
+            if cycle.archived_at is not None:
+                raise serializers.ValidationError({"cycle_id": "Archived cycles cannot receive modules"})
+
+            cycle_start, cycle_end = cycle_date_bounds(cycle)
+            if instance is None:
+                # padrão: herda o período do ciclo
+                if "start_date" not in data and cycle_start:
+                    data["start_date"] = start_date = cycle_start
+                if "target_date" not in data and cycle_end:
+                    data["target_date"] = target_date = cycle_end
+            if (start_date and cycle_start and start_date < cycle_start) or (
+                target_date and cycle_end and target_date > cycle_end
+            ):
+                raise serializers.ValidationError(
+                    {"start_date": "Module dates must be within the cycle dates", "cycle_id": "Module dates must be within the cycle dates"}
+                )
+            if (target_date and cycle_start and target_date < cycle_start) or (
+                start_date and cycle_end and start_date > cycle_end
+            ):
+                raise serializers.ValidationError({"cycle_id": "Module dates must be within the cycle dates"})
         return data
 
     def create(self, validated_data):
@@ -231,6 +292,7 @@ class ModuleSerializer(DynamicBaseSerializer):
             "target_date",
             "status",
             "lead_id",
+            "cycle_id",
             "member_ids",
             "view_props",
             "sort_order",

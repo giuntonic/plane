@@ -76,6 +76,8 @@ export interface IModule {
   workspace_id: string;
   project_id: string;
   lead_id: string | null;
+  /** Pespo: ciclo ao qual o módulo pertence (nulo só nos módulos antigos). */
+  cycle_id: string | null;
   member_ids: string[];
   link_module?: ILinkDetails[];
   sub_issues?: number;

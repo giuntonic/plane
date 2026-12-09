@@ -5,6 +5,7 @@
  */
 
 import { useEffect } from "react";
+import { useParams } from "next/navigation";
 import type { ReactNode } from "react";
 import { Controller, useForm } from "react-hook-form";
 // plane imports
@@ -16,11 +17,13 @@ import type { IModule, TModuleCycleTemplatePrefill } from "@plane/types";
 import { Input, TextArea } from "@plane/ui";
 import { getDate, renderFormattedPayloadDate, getTabIndex } from "@plane/utils";
 // components
+import { CycleDropdown } from "@/components/dropdowns/cycle";
 import { DateRangeDropdown } from "@/components/dropdowns/date-range";
 import { MemberDropdown } from "@/components/dropdowns/member/dropdown";
 import { ProjectDropdown } from "@/components/dropdowns/project/dropdown";
 import { ModuleStatusSelect } from "@/components/modules";
 // hooks
+import { useCycle } from "@/hooks/store/use-cycle";
 import { useUser } from "@/hooks/store/user/user-user";
 
 type Props = {
@@ -30,6 +33,7 @@ type Props = {
   projectId: string;
   setActiveProject: React.Dispatch<React.SetStateAction<string | null>>;
   data?: IModule;
+  defaultCycleId?: string;
   isMobile?: boolean;
   /** Pespo: seletor de modelo ao lado do projeto (só na criação). */
   templateSlot?: ReactNode;
@@ -49,6 +53,7 @@ const defaultValues: Partial<IModule> = {
   description: "",
   status: "backlog",
   lead_id: null,
+  cycle_id: null,
   member_ids: [],
 };
 
@@ -60,18 +65,24 @@ export function ModuleForm(props: Props) {
     projectId,
     setActiveProject,
     data,
+    defaultCycleId,
     isMobile = false,
     templateSlot,
     templatePrefill,
   } = props;
   // store hooks
   const { projectsWithCreatePermissions } = useUser();
+  // Pespo: o módulo pertence a um ciclo
+  const { workspaceSlug } = useParams();
+  const { getCycleById, fetchAllCycles } = useCycle();
   // form info
   const {
     formState: { errors, isSubmitting, dirtyFields },
     handleSubmit,
     control,
     reset,
+    watch,
+    setValue,
   } = useForm<IModule>({
     defaultValues: {
       project_id: projectId,
@@ -79,9 +90,19 @@ export function ModuleForm(props: Props) {
       description: data?.description || "",
       status: data?.status || "backlog",
       lead_id: data?.lead_id || null,
+      cycle_id: data?.cycle_id || defaultCycleId || null,
       member_ids: data?.member_ids || [],
     },
   });
+  const selectedCycleId = watch("cycle_id");
+  const selectedCycle = selectedCycleId ? getCycleById(selectedCycleId) : null;
+  // datas do módulo ficam dentro do período do ciclo
+  const cycleMinDate = getDate(selectedCycle?.start_date);
+  const cycleMaxDate = getDate(selectedCycle?.end_date);
+
+  useEffect(() => {
+    if (workspaceSlug && projectId) void fetchAllCycles(workspaceSlug.toString(), projectId);
+  }, [workspaceSlug, projectId, fetchAllCycles]);
 
   const { getIndex } = getTabIndex(ETabIndices.PROJECT_MODULE, isMobile);
 
@@ -98,9 +119,10 @@ export function ModuleForm(props: Props) {
   useEffect(() => {
     reset({
       ...defaultValues,
+      cycle_id: defaultCycleId ?? null,
       ...data,
     });
-  }, [data, reset]);
+  }, [data, defaultCycleId, reset]);
 
   useEffect(() => {
     if (!templatePrefill) return;
@@ -130,6 +152,8 @@ export function ModuleForm(props: Props) {
                       if (!Array.isArray(val)) {
                         onChange(val);
                         setActiveProject(val);
+                        // o ciclo é do projeto: trocar de projeto limpa a escolha
+                        setValue("cycle_id", null);
                       }
                     }}
                     multiple={false}
@@ -194,6 +218,36 @@ export function ModuleForm(props: Props) {
               )}
             />
           </div>
+          <div className="space-y-1">
+            <Controller
+              control={control}
+              name="cycle_id"
+              rules={{ required: t("ui.module_cycle_required") }}
+              render={({ field: { value, onChange } }) => (
+                <div className="h-7">
+                  <CycleDropdown
+                    value={value ?? null}
+                    onChange={(cycleId) => {
+                      onChange(cycleId);
+                      // ao escolher o ciclo, o módulo herda o período dele (dá para ajustar dentro dele)
+                      const cycle = cycleId ? getCycleById(cycleId) : null;
+                      const start = getDate(cycle?.start_date);
+                      const end = getDate(cycle?.end_date);
+                      if (start) setValue("start_date", renderFormattedPayloadDate(start) ?? null);
+                      if (end) setValue("target_date", renderFormattedPayloadDate(end) ?? null);
+                    }}
+                    projectId={projectId}
+                    canRemoveCycle={false}
+                    buttonVariant="border-with-text"
+                    placeholder={t("ui.module_cycle_placeholder")}
+                    tabIndex={getIndex("date_range")}
+                  />
+                </div>
+              )}
+            />
+            <p className="text-11 text-tertiary">{t("ui.module_cycle_helper")}</p>
+            <span className="text-11 text-danger-primary">{errors?.cycle_id?.message}</span>
+          </div>
           <div className="flex flex-wrap items-center gap-2">
             <Controller
               control={control}
@@ -214,6 +268,8 @@ export function ModuleForm(props: Props) {
                         onChangeStartDate(val?.from ? renderFormattedPayloadDate(val.from) : null);
                         onChangeEndDate(val?.to ? renderFormattedPayloadDate(val.to) : null);
                       }}
+                      minDate={cycleMinDate}
+                      maxDate={cycleMaxDate}
                       placeholder={{
                         from: t("start_date"),
                         to: t("end_date"),

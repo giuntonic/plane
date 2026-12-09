@@ -30,6 +30,8 @@ type Props = {
   data?: IModule;
   workspaceSlug: string;
   projectId: string;
+  /** Pespo 1.10: ciclo já escolhido ao criar a partir de um ciclo. */
+  defaultCycleId?: string;
 };
 
 const defaultValues: Partial<IModule> = {
@@ -42,7 +44,7 @@ const defaultValues: Partial<IModule> = {
 
 export const CreateUpdateModuleModal = observer(function CreateUpdateModuleModal(props: Props) {
   const { t } = useTranslation();
-  const { isOpen, onClose, data, workspaceSlug, projectId } = props;
+  const { isOpen, onClose, data, workspaceSlug, projectId, defaultCycleId } = props;
   // states
   const [activeProject, setActiveProject] = useState<string | null>(null);
   // store hooks
@@ -159,6 +161,7 @@ export const CreateUpdateModuleModal = observer(function CreateUpdateModuleModal
         projectId={activeProject ?? ""}
         setActiveProject={setActiveProject}
         data={data}
+        defaultCycleId={defaultCycleId}
         isMobile={isMobile}
         templatePrefill={template.prefill}
         templateSlot={
