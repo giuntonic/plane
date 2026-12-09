@@ -1169,6 +1169,17 @@
     "learn_more": "Saiba mais sobre projetos"
   },
   "ui": {
+    "gantt_color_by": "Colorir por",
+    "gantt_color_by_state": "Estado",
+    "gantt_color_by_priority": "Prioridade",
+    "gantt_color_by_project": "Projeto",
+    "gantt_color_by_assignee": "Responsável",
+    "gantt_color_by_cycle": "Ciclo",
+    "gantt_color_by_module": "Módulo",
+    "gantt_color_by_label": "Etiqueta",
+    "gantt_expand": "Expandir subitens",
+    "gantt_collapse": "Recolher subitens",
+    "gantt_checklist_item": "Item de checklist",
     "module_other_cycle_title": "O módulo está em outro ciclo",
     "module_other_cycle_message": "Este item está no ciclo \"{issueCycle}\" e o módulo pertence a \"{moduleCycle}\". Nada foi alterado.",
     "module_suggest_cycle_title": "Adicionar também ao ciclo {name}?",

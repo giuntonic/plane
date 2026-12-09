@@ -10,13 +10,16 @@ import { useParams } from "next/navigation";
 import { Popover } from "@plane/propel/popover";
 import { Tooltip } from "@plane/propel/tooltip";
 import { ControlLink } from "@plane/ui";
-import { findTotalDaysInRange, generateWorkItemLink } from "@plane/utils";
+import { generateWorkItemLink, renderFormattedPayloadDate } from "@plane/utils";
 // components
 import { SIDEBAR_WIDTH } from "@/components/gantt-chart/constants";
+import { useGanttHierarchy } from "@/components/gantt-chart/hierarchy/context";
+import { resolveGanttBlockColor } from "@/components/gantt-chart/hierarchy/color-by";
 import { IssueIdentifier } from "@/components/issues/issue-detail/issue-identifier";
 // hooks
 import { useIssueDetail } from "@/hooks/store/use-issue-detail";
 import { useIssues } from "@/hooks/store/use-issues";
+import { useLabel } from "@/hooks/store/use-label";
 import { useProject } from "@/hooks/store/use-project";
 import { useProjectState } from "@/hooks/store/use-project-state";
 import { useIssueStoreType } from "@/hooks/use-issue-layout-store";
@@ -32,6 +35,8 @@ type Props = {
   isEpic?: boolean;
 };
 
+const renderToday = () => renderFormattedPayloadDate(new Date()) ?? "";
+
 export const IssueGanttBlock = observer(function IssueGanttBlock(props: Props) {
   const { issueId, isEpic } = props;
   // router
@@ -45,17 +50,27 @@ export const IssueGanttBlock = observer(function IssueGanttBlock(props: Props) {
   // hooks
   const { isMobile } = usePlatformOS();
   const { handleRedirection } = useIssuePeekOverviewRedirection(isEpic);
+  const { colorBy, getProgress } = useGanttHierarchy();
+  const { getLabelById } = useLabel();
 
   // derived values
   const issueDetails = getIssueById(issueId);
   const stateDetails =
     issueDetails && getProjectStates(issueDetails?.project_id)?.find((state) => state?.id == issueDetails?.state_id);
 
-  const { blockStyle } = getBlockViewDetails(issueDetails, stateDetails?.color ?? "");
+  const blockColor = resolveGanttBlockColor(colorBy, issueDetails, {
+    stateColor: stateDetails?.color ?? "",
+    labelColor: getLabelById(issueDetails?.label_ids?.[0] ?? "")?.color,
+  });
+  const { blockStyle } = getBlockViewDetails(issueDetails, blockColor);
+  // Pespo (1.10): bar fill by progress and red outline when overdue
+  const progress = getProgress(issueId);
+  const progressPercent = progress && progress.total > 0 ? Math.round((progress.done / progress.total) * 100) : 0;
+  const isOpenState = stateDetails?.group !== "completed" && stateDetails?.group !== "cancelled";
+  const isOverdue = isOpenState && !!issueDetails?.target_date && issueDetails.target_date < renderToday();
+  if (isOverdue) blockStyle.boxShadow = "0 0 0 2px #ef4444";
 
   const handleIssuePeekOverview = () => handleRedirection(workspaceSlug, issueDetails, isMobile);
-
-  const duration = findTotalDaysInRange(issueDetails?.start_date, issueDetails?.target_date) || 0;
 
   return (
     <Popover delay={100} openOnHover>
@@ -69,7 +84,14 @@ export const IssueGanttBlock = observer(function IssueGanttBlock(props: Props) {
             style={blockStyle}
             onClick={handleIssuePeekOverview}
           >
-            <div className="absolute top-0 left-0 h-full w-full bg-surface-1/50" />
+            <div className="absolute top-0 left-0 h-full w-full rounded-sm bg-surface-1/50" />
+            {progressPercent > 0 && (
+              <div
+                aria-hidden
+                className="absolute top-0 left-0 h-full rounded-sm"
+                style={{ width: `${progressPercent}%`, backgroundColor: blockColor, opacity: 0.85 }}
+              />
+            )}
             <div
               className="sticky w-auto flex-1 truncate overflow-hidden px-2.5 py-1 text-13 text-primary"
               style={{ left: `${SIDEBAR_WIDTH}px` }}

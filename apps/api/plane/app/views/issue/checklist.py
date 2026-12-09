@@ -3,7 +3,8 @@
 # See the LICENSE file for details.
 
 # Django imports
-from django.db.models import Max
+from django.core.exceptions import ValidationError as DjangoValidationError
+from django.db.models import Max, Q
 from django.utils import timezone
 
 # Third Party imports
@@ -263,3 +264,65 @@ class IssueChecklistDetailEndpoint(BaseAPIView):
         IssueChecklistItem.objects.filter(checklist=checklist).delete(soft=False)
         checklist.delete(soft=False)
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+MAX_DATED_ITEMS_ISSUES = 500
+
+
+class WorkspaceDatedChecklistItemsEndpoint(BaseAPIView):
+    """Pespo 1.10: itens de checklist **com data** dos itens de trabalho que estão na tela, para o gantt
+    mostrar as sublistas sob o pai e para o calendário. Só devolve linhas de itens que a pessoa pode ver:
+    projetos em que é membro ativo (convidado só vê o que criou, como nas outras listas)."""
+
+    @allow_permission([ROLE.ADMIN, ROLE.MEMBER, ROLE.GUEST], level="WORKSPACE")
+    def get(self, request, slug):
+        raw = request.GET.get("issue_ids", "")
+        issue_ids = [value for value in raw.split(",") if value][:MAX_DATED_ITEMS_ISSUES]
+        if not issue_ids:
+            return Response([], status=status.HTTP_200_OK)
+
+        memberships = ProjectMember.objects.filter(
+            member=request.user, is_active=True, workspace__slug=slug, project__archived_at__isnull=True
+        )
+        staff_projects = memberships.exclude(role=ROLE.GUEST.value).values("project_id")
+        guest_open_projects = memberships.filter(
+            role=ROLE.GUEST.value, project__guest_view_all_features=True
+        ).values("project_id")
+        guest_own_projects = memberships.filter(
+            role=ROLE.GUEST.value, project__guest_view_all_features=False
+        ).values("project_id")
+        try:
+            visible_issues = Issue.issue_objects.filter(pk__in=issue_ids, workspace__slug=slug).filter(
+                Q(project_id__in=staff_projects)
+                | Q(project_id__in=guest_open_projects)
+                | Q(project_id__in=guest_own_projects, created_by=request.user)
+            )
+            visible_issue_ids = list(visible_issues.values_list("id", flat=True))
+        except (ValueError, DjangoValidationError):
+            return Response({"error": "Invalid issue_ids"}, status=status.HTTP_400_BAD_REQUEST)
+
+        items = (
+            IssueChecklistItem.objects.filter(
+                workspace__slug=slug,
+                issue_id__in=visible_issue_ids,
+                due_date__isnull=False,
+            )
+            .select_related("issue")
+            .order_by("due_date", "sort_order")
+        )
+        data = [
+            {
+                "id": item.id,
+                "issue": item.issue_id,
+                "project": item.project_id,
+                "parent": item.parent_id,
+                "name": item.name,
+                "is_completed": item.is_completed,
+                "assignee": item.assignee_id,
+                "due_date": item.due_date,
+                # o checklist não tem data de início: o gantt desenha um marcador no dia do prazo
+                "start_date": item.due_date,
+            }
+            for item in items
+        ]
+        return Response(data, status=status.HTTP_200_OK)
