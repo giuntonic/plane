@@ -52,14 +52,16 @@ export function DateTextInput(props: Props) {
   const [text, setText] = useState(() => formatDateText(value));
   const [error, setError] = useState<string | undefined>();
 
-  // acompanha mudanças feitas pelo calendário
+  // acompanha mudanças feitas pelo calendário. Depende do texto formatado, não do objeto Date:
+  // o pai cria um Date novo a cada render e isso apagaria o que a pessoa está digitando.
+  const currentText = formatDateText(value);
   useEffect(() => {
-    setText(formatDateText(value));
+    setText(currentText);
     setError(undefined);
-  }, [value]);
+  }, [currentText]);
 
   const commit = () => {
-    const current = formatDateText(value);
+    const current = currentText;
     if (text.trim() === "" || text.trim() === current) {
       setText(current);
       setError(undefined);
@@ -112,7 +114,7 @@ export function DateTextInput(props: Props) {
             e.preventDefault();
             commit();
           } else if (e.key === "Escape") {
-            setText(formatDateText(value));
+            setText(currentText);
             setError(undefined);
           }
         }}
