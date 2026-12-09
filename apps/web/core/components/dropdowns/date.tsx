@@ -75,7 +75,7 @@ export const DateDropdown = observer(function DateDropdown(props: Props) {
   // states
   const [isOpen, setIsOpen] = useState(defaultOpen);
   // Pespo: mês exibido controlado, para o calendário acompanhar a data digitada
-  const [month, setMonth] = useState<Date>(getDate(value) ?? new Date());
+  const [month, setMonth] = useState<Date>(() => getDate(value) ?? new Date());
   // refs
   const dropdownRef = useRef<HTMLDivElement | null>(null);
   // hooks

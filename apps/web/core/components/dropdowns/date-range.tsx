@@ -110,7 +110,7 @@ export const DateRangeDropdown = observer(function DateRangeDropdown(props: Prop
   const [isOpen, setIsOpen] = useState(defaultOpen);
   const [dateRange, setDateRange] = useState<DateRange>(value);
   // Pespo: mês exibido controlado, para o calendário acompanhar a data digitada
-  const [month, setMonth] = useState<Date>(value.from ?? value.to ?? new Date());
+  const [month, setMonth] = useState<Date>(() => value.from ?? value.to ?? new Date());
   // hooks
   const { data } = useUserProfile();
   const startOfWeek = data?.start_of_the_week;

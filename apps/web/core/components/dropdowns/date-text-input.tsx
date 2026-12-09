@@ -49,7 +49,7 @@ const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDat
 export function DateTextInput(props: Props) {
   const { value, onCommit, label, minDate, maxDate, disabled, className, externalError, validate } = props;
   const { t } = useTranslation();
-  const [text, setText] = useState(formatDateText(value));
+  const [text, setText] = useState(() => formatDateText(value));
   const [error, setError] = useState<string | undefined>();
 
   // acompanha mudanças feitas pelo calendário
