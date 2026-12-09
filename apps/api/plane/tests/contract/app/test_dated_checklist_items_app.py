@@ -25,9 +25,12 @@ def make_issue(project, name="Item", created_by=None):
     state, _ = State.objects.get_or_create(
         name="Todo", group="unstarted", project=project, workspace=project.workspace
     )
-    return Issue.objects.create(
-        name=name, project=project, workspace=project.workspace, state=state, created_by=created_by
-    )
+    issue = Issue.objects.create(name=name, project=project, workspace=project.workspace, state=state)
+    if created_by:
+        # o save() do modelo sobrescreve created_by com o usuário da requisição; fora dela fica nulo
+        Issue.objects.filter(pk=issue.pk).update(created_by=created_by)
+        issue.refresh_from_db()
+    return issue
 
 
 def url(workspace):
