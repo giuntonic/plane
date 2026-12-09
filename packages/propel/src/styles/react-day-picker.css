@@ -208,6 +208,21 @@
     }
   }
 
+  /* Pespo: o menu nativo do <select> (mês/ano) ignorava o tema escuro: texto claro sobre fundo claro,
+     parecendo vazio. Define o esquema de cores e a cor das opções explicitamente. */
+  .rdp-dropdown {
+    color-scheme: light;
+  }
+
+  [data-theme*="dark"] .rdp-dropdown {
+    color-scheme: dark;
+  }
+
+  .rdp-dropdown option {
+    background-color: var(--background-color-surface-1);
+    color: var(--text-color-primary);
+  }
+
   .rdp-dropdown_root {
     margin: 0;
     position: relative;
