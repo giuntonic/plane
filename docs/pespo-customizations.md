@@ -1277,6 +1277,17 @@ original):
 - **Não feito nesta versão:** setas de dependência e sombreado de feriados (precisam de endpoint/fonte de
   dados novos).
 
+## 1.10 — Item de trabalho mais enxuto, estilo Trello (2026-12-09)
+
+- Linha de "chips" logo abaixo do título (`issue-detail/chips-row.tsx`, `IssueChipsRow`): estado, responsáveis,
+  prioridade, data de início, data de entrega e etiquetas. Aparece na página do item e no painel
+  lateral/modal (peek).
+- Esses seis campos saíram da coluna de propriedades (`issue-detail/sidebar.tsx` e
+  `peek-overview/properties.tsx`), que ficou com criado por, estimativa, módulo, ciclo, pai, recorrência,
+  tempo, próxima reunião e campos personalizados. Nenhuma função foi removida, só mudou de lugar.
+- Seções vazias (subitens, relações, links, anexos) já ficavam escondidas; os botões de adicionar continuam
+  na linha de ações do item.
+
 ## Integração com o Google Calendar — sincronização nos dois sentidos, reuniões e calendário (2026-09-24)
 
 A conexão pessoal com o Google Calendar já existia (agenda "Plane" com as tarefas atribuídas, só de ida,
