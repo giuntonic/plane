@@ -25,6 +25,7 @@ import { useUserProfile } from "@/hooks/store/user";
 import { useDropdown } from "@/hooks/use-dropdown";
 // components
 import { DropdownButton } from "./buttons";
+import { DateTextInput } from "./date-text-input";
 import { MergedDateDisplay } from "./merged-date";
 // types
 import type { TButtonVariants } from "./types";
@@ -108,6 +109,8 @@ export const DateRangeDropdown = observer(function DateRangeDropdown(props: Prop
   // states
   const [isOpen, setIsOpen] = useState(defaultOpen);
   const [dateRange, setDateRange] = useState<DateRange>(value);
+  // Pespo: mês exibido controlado, para o calendário acompanhar a data digitada
+  const [month, setMonth] = useState<Date>(value.from ?? value.to ?? new Date());
   // hooks
   const { data } = useUserProfile();
   const startOfWeek = data?.start_of_the_week;
@@ -268,9 +271,45 @@ export const DateRangeDropdown = observer(function DateRangeDropdown(props: Prop
         style={styles.popper}
         {...attributes.popper}
       >
+        <div className="flex gap-2 px-3 pt-3">
+          <DateTextInput
+            label={t("ui.date_text_from")}
+            value={dateRange.from}
+            minDate={minDate}
+            maxDate={maxDate}
+            validate={(date) =>
+              dateRange.to && date.getTime() > dateRange.to.getTime() ? t("ui.date_text_end_before_start") : undefined
+            }
+            onCommit={(date) => {
+              const next = { from: date, to: dateRange.to };
+              setDateRange(next);
+              setMonth(date);
+              onSelect?.(next);
+            }}
+          />
+          <DateTextInput
+            label={t("ui.date_text_to")}
+            value={dateRange.to}
+            minDate={minDate}
+            maxDate={maxDate}
+            validate={(date) =>
+              dateRange.from && date.getTime() < dateRange.from.getTime()
+                ? t("ui.date_text_end_before_start")
+                : undefined
+            }
+            onCommit={(date) => {
+              const next = { from: dateRange.from, to: date };
+              setDateRange(next);
+              setMonth(date);
+              onSelect?.(next);
+            }}
+          />
+        </div>
         <Calendar
-          className="rounded-md border border-subtle p-3 text-12"
+          className="rounded-md p-3 text-12"
           captionLayout="dropdown"
+          month={month}
+          onMonthChange={setMonth}
           selected={dateRange}
           onSelect={(val: DateRange | undefined) => {
             onSelect?.(val);
@@ -289,6 +328,7 @@ export const DateRangeDropdown = observer(function DateRangeDropdown(props: Prop
   const Options = renderInPortal ? createPortal(comboOptions, document.body) : comboOptions;
 
   return (
+    // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- aviso anterior à 1.10; o onKeyDown é o do dropdown
     <ComboDropDown
       as="div"
       ref={dropdownRef}
