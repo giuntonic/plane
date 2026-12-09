@@ -57,7 +57,8 @@ export const ModulesListView = observer(function ModulesListView() {
     const orderedCycleIds = (projectId ? (getProjectCycleIds(projectId.toString()) ?? []) : []).filter((id) =>
       byCycle.has(id)
     );
-    const leftovers = [...byCycle.keys()].filter((id) => id !== null && !orderedCycleIds.includes(id as string));
+    const ordered = new Set(orderedCycleIds);
+    const leftovers = [...byCycle.keys()].filter((id) => id !== null && !ordered.has(id));
     return [...orderedCycleIds, ...(leftovers as string[]), ...(byCycle.has(null) ? [null] : [])].map((cycleId) => ({
       cycleId,
       moduleIds: byCycle.get(cycleId) ?? [],

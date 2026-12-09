@@ -119,7 +119,7 @@ export const TransferIssuesModal = observer(function TransferIssuesModal(props: 
         <div className="flex flex-col gap-4 py-5">
           <div className="flex items-center justify-between px-5">
             <h4 className="text-18 font-medium text-primary">{t("ui.end_of_cycle_modules_title")}</h4>
-            <button onClick={closeAndReset}>
+            <button type="button" aria-label={t("close")} onClick={closeAndReset}>
               <CloseIcon className="h-4 w-4" />
             </button>
           </div>
@@ -134,6 +134,7 @@ export const TransferIssuesModal = observer(function TransferIssuesModal(props: 
               >
                 <span className="truncate text-13 text-primary">{moduleDetails!.name}</span>
                 <select
+                  aria-label={moduleDetails!.name}
                   className="rounded-md border border-subtle bg-surface-1 px-2 py-1 text-12 text-primary"
                   value={moduleActions[moduleDetails!.id] ?? "move"}
                   onChange={(e) =>
@@ -173,7 +174,7 @@ export const TransferIssuesModal = observer(function TransferIssuesModal(props: 
               <TransferIcon className="w-5 fill-primary" />
               <h4 className="text-18 font-medium text-primary">{t("ui.transfer_work_items")}</h4>
             </div>
-            <button onClick={closeAndReset}>
+            <button type="button" aria-label={t("close")} onClick={closeAndReset}>
               <CloseIcon className="h-4 w-4" />
             </button>
           </div>
