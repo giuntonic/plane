@@ -10,8 +10,11 @@
  * @plane/editor/styles (imported above), which is their single source of truth.
  * Only the un-themed :root fallback below is kept: the editor package declares
  * background colors solely under [data-theme*="light"] / [data-theme*="dark"],
- * so without this they are undefined until a theme lands on the element. */
-:root {
+ * so without this they are undefined until a theme lands on the element.
+ * Pespo: :where() zera a especificidade. Com `:root` puro (0,1,0) o fallback claro empatava com
+ * [data-theme*="dark"] no <html> e, por vir depois, vencia: no modo escuro as notas ficavam com fundo
+ * claro e o texto (claro) sumia. */
+:where(:root) {
   --editor-colors-gray-background: #d6d6d8;
   --editor-colors-peach-background: #ffd5d7;
   --editor-colors-pink-background: #fdd4e3;

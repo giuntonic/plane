@@ -1169,6 +1169,12 @@
     "learn_more": "Learn more about projects"
   },
   "ui": {
+    "date_text_placeholder": "dd/mm/yyyy",
+    "date_text_from": "Start date",
+    "date_text_to": "End date",
+    "date_text_invalid": "Invalid date. Use dd/mm/yyyy.",
+    "date_text_out_of_range": "Date outside the allowed range.",
+    "date_text_end_before_start": "End date is before the start date.",
     "custom": "Custom",
     "link_copied": "Link Copied!",
     "sign_in": "Sign In",
