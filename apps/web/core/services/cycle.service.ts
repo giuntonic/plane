@@ -178,6 +178,8 @@ export class CycleService extends APIService {
     cycleId: string,
     data: {
       new_cycle_id: string;
+      /** Pespo 1.10: o que fazer com cada módulo aberto do ciclo que termina. */
+      modules?: { module_id: string; action: "move" | "keep" | "complete" }[];
     }
   ): Promise<any> {
     return this.post(`/api/workspaces/${workspaceSlug}/projects/${projectId}/cycles/${cycleId}/transfer-issues/`, data)

@@ -33,6 +33,7 @@ import { DateRangeDropdown } from "@/components/dropdowns/date-range";
 import { ButtonAvatars } from "@/components/dropdowns/member/avatar";
 import { ModuleQuickActions } from "@/components/modules";
 import { ModuleStatusDropdown } from "@/components/modules/module-status-dropdown";
+import { ModuleCycleBadge } from "./module-cycle-badge";
 // hooks
 import { useMember } from "@/hooks/store/use-member";
 import { useModule } from "@/hooks/store/use-module";
@@ -208,6 +209,7 @@ export const ModuleCardItem = observer(function ModuleCardItem(props: Props) {
                 </button>
               </div>
             </div>
+            <ModuleCycleBadge cycleId={moduleDetails.cycle_id} className="mt-1" />
           </div>
           <div className="flex flex-col gap-3">
             <div className="flex items-center justify-between">

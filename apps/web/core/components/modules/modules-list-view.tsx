@@ -4,6 +4,7 @@
  * See the LICENSE file for details.
  */
 
+import { useEffect, useMemo } from "react";
 import { observer } from "mobx-react";
 import { useParams, useSearchParams } from "next/navigation";
 // components
@@ -20,6 +21,7 @@ import { CycleModuleListLayoutLoader } from "@/components/ui/loader/cycle-module
 import { GanttLayoutLoader } from "@/components/ui/loader/layouts/gantt-layout-loader";
 // hooks
 import { useCommandPalette } from "@/hooks/store/use-command-palette";
+import { useCycle } from "@/hooks/store/use-cycle";
 import { useModule } from "@/hooks/store/use-module";
 import { useModuleFilter } from "@/hooks/store/use-module-filter";
 import { useUserPermissions } from "@/hooks/store/user";
@@ -33,7 +35,8 @@ export const ModulesListView = observer(function ModulesListView() {
   const { t } = useTranslation();
   // store hooks
   const { toggleCreateModuleModal } = useCommandPalette();
-  const { getProjectModuleIds, getFilteredModuleIds, loader } = useModule();
+  const { getProjectModuleIds, getFilteredModuleIds, getModuleById, loader } = useModule();
+  const { getProjectCycleIds, getCycleById, fetchAllCycles } = useCycle();
   const { currentProjectDisplayFilters: displayFilters } = useModuleFilter();
   const { allowPermissions } = useUserPermissions();
   // derived values
@@ -43,6 +46,37 @@ export const ModulesListView = observer(function ModulesListView() {
     [EUserProjectRoles.ADMIN, EUserProjectRoles.MEMBER],
     EUserPermissionsLevel.PROJECT
   );
+
+  // Pespo 1.10: módulos agrupados pelo ciclo a que pertencem; os antigos, sem ciclo, ficam no fim.
+  const cycleGroups = useMemo(() => {
+    const byCycle = new Map<string | null, string[]>();
+    (filteredModuleIds ?? []).forEach((moduleId) => {
+      const cycleId = getModuleById(moduleId)?.cycle_id ?? null;
+      byCycle.set(cycleId, [...(byCycle.get(cycleId) ?? []), moduleId]);
+    });
+    const orderedCycleIds = (projectId ? (getProjectCycleIds(projectId.toString()) ?? []) : []).filter((id) =>
+      byCycle.has(id)
+    );
+    const leftovers = [...byCycle.keys()].filter((id) => id !== null && !orderedCycleIds.includes(id as string));
+    return [...orderedCycleIds, ...(leftovers as string[]), ...(byCycle.has(null) ? [null] : [])].map((cycleId) => ({
+      cycleId,
+      moduleIds: byCycle.get(cycleId) ?? [],
+    }));
+  }, [filteredModuleIds, getModuleById, getProjectCycleIds, projectId]);
+
+  useEffect(() => {
+    if (workspaceSlug && projectId) void fetchAllCycles(workspaceSlug.toString(), projectId.toString());
+  }, [workspaceSlug, projectId, fetchAllCycles]);
+
+  const renderGroupTitle = (cycleId: string | null, count: number) => {
+    const cycle = cycleId ? getCycleById(cycleId) : null;
+    return (
+      <div className="flex items-center gap-2 px-1 pt-3 pb-1 text-13 font-medium text-secondary">
+        <span className="truncate">{cycle?.name ?? t("ui.module_without_cycle")}</span>
+        <span className="text-11 text-tertiary">{count}</span>
+      </div>
+    );
+  };
 
   if (loader || !projectModuleIds || !filteredModuleIds)
     return (
@@ -83,22 +117,38 @@ export const ModulesListView = observer(function ModulesListView() {
     <ContentWrapper variant={ERowVariant.HUGGING}>
       <div className="flex size-full justify-between">
         {displayFilters?.layout === "list" && (
-          <ListLayout>
-            {filteredModuleIds.map((moduleId) => (
-              <ModuleListItem key={moduleId} moduleId={moduleId} />
+          <div className="flex size-full flex-col overflow-y-auto">
+            <p className="px-page-x pt-3 text-11 text-tertiary">{t("ui.modules_grouped_by_cycle_hint")}</p>
+            {cycleGroups.map(({ cycleId, moduleIds }) => (
+              <div key={cycleId ?? "no-cycle"}>
+                {renderGroupTitle(cycleId, moduleIds.length)}
+                <ListLayout>
+                  {moduleIds.map((moduleId) => (
+                    <ModuleListItem key={moduleId} moduleId={moduleId} />
+                  ))}
+                </ListLayout>
+              </div>
             ))}
-          </ListLayout>
+          </div>
         )}
         {displayFilters?.layout === "board" && (
-          <Row
-            className={`grid size-full grid-cols-1 gap-6 overflow-y-auto py-page-y ${
-              peekModule
-                ? "3xl:grid-cols-3 lg:grid-cols-1 xl:grid-cols-2"
-                : "3xl:grid-cols-4 lg:grid-cols-2 xl:grid-cols-3"
-            } vertical-scrollbar scrollbar-lg auto-rows-max transition-all`}
-          >
-            {filteredModuleIds.map((moduleId) => (
-              <ModuleCardItem key={moduleId} moduleId={moduleId} />
+          <Row className="vertical-scrollbar scrollbar-lg size-full overflow-y-auto py-page-y">
+            <p className="text-11 text-tertiary">{t("ui.modules_grouped_by_cycle_hint")}</p>
+            {cycleGroups.map(({ cycleId, moduleIds }) => (
+              <div key={cycleId ?? "no-cycle"} className="mb-4">
+                {renderGroupTitle(cycleId, moduleIds.length)}
+                <div
+                  className={`grid grid-cols-1 gap-6 ${
+                    peekModule
+                      ? "3xl:grid-cols-3 lg:grid-cols-1 xl:grid-cols-2"
+                      : "3xl:grid-cols-4 lg:grid-cols-2 xl:grid-cols-3"
+                  } auto-rows-max transition-all`}
+                >
+                  {moduleIds.map((moduleId) => (
+                    <ModuleCardItem key={moduleId} moduleId={moduleId} />
+                  ))}
+                </div>
+              </div>
             ))}
           </Row>
         )}
