@@ -1169,6 +1169,10 @@
     "learn_more": "Saiba mais sobre projetos"
   },
   "ui": {
+    "calendar_card_detail": "Cartões",
+    "calendar_card_compact": "Compacto",
+    "calendar_card_detailed": "Detalhado",
+    "calendar_sub_items": "{count} subitens",
     "filter_shortcut_mine": "Meus itens",
     "filter_shortcut_overdue": "Atrasados",
     "filter_shortcut_due_this_week": "Vencem esta semana",

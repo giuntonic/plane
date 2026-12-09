@@ -1301,6 +1301,17 @@ original):
 - **Não feito:** linhas leves de itens de checklist sob o pai na lista (exigiria buscar a checklist de cada
   item; os itens com data já aparecem no gantt).
 
+## 1.10 — Calendário com mais detalhes (2026-12-09)
+
+- Cartão do `/calendar`: avatares dos responsáveis (somem ao passar o mouse, para dar lugar ao menu) e, no
+  modo **Detalhado**, uma segunda linha com estado, prioridade e quantidade de subitens. O modo
+  (Compacto por padrão / Detalhado) fica guardado no navegador (`pespo-calendar-detail`).
+- Itens de checklist com data aparecem no dia certo como linhas tracejadas (`checklist-item-row.tsx`),
+  abrem o item-pai. Usa o mesmo endpoint do gantt; só entram itens de checklist de itens que estão na
+  visão carregada.
+- **Não feito:** progresso da checklist (3/5) e ícone de reunião no cartão (não há esses dados no item da
+  lista; exigiria um endpoint de contagens).
+
 ## Integração com o Google Calendar — sincronização nos dois sentidos, reuniões e calendário (2026-09-24)
 
 A conexão pessoal com o Google Calendar já existia (agenda "Plane" com as tarefas atribuídas, só de ida,

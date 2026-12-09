@@ -1169,6 +1169,10 @@
     "learn_more": "Learn more about projects"
   },
   "ui": {
+    "calendar_card_detail": "Cards",
+    "calendar_card_compact": "Compact",
+    "calendar_card_detailed": "Detailed",
+    "calendar_sub_items": "{count} sub-items",
     "filter_shortcut_mine": "My items",
     "filter_shortcut_overdue": "Overdue",
     "filter_shortcut_due_this_week": "Due this week",
