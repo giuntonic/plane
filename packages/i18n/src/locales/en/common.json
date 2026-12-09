@@ -1169,6 +1169,9 @@
     "learn_more": "Learn more about projects"
   },
   "ui": {
+    "filter_shortcut_mine": "My items",
+    "filter_shortcut_overdue": "Overdue",
+    "filter_shortcut_due_this_week": "Due this week",
     "gantt_color_by": "Color by",
     "gantt_color_by_state": "State",
     "gantt_color_by_priority": "Priority",

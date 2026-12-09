@@ -1288,6 +1288,19 @@ original):
 - Seções vazias (subitens, relações, links, anexos) já ficavam escondidas; os botões de adicionar continuam
   na linha de ações do item.
 
+## 1.10 — Filtros com atalhos e lista hierárquica (2026-12-09)
+
+- **Atalhos de filtro** (`work-item-filters/filters-row.tsx`, prop `showShortcuts`, ligada nas raízes de projeto,
+  visão, ciclo e módulo): "Meus itens", "Atrasados" (data final entre 2000-01-01 e ontem + estados não
+  concluídos) e "Vencem esta semana" (hoje até +6 dias). São filtros comuns: aparecem como chips removíveis
+  na barra de filtros e podem ser salvos numa visão. "Limpar tudo" aparece quando há filtro ativo.
+- **Lista hierárquica** (`issue-layouts/list/hierarchy.ts`): subitem cujo pai está na mesma lista deixa de
+  aparecer solto e fica sob o pai (um nível aberto por padrão; o que o usuário abre/fecha fica guardado no
+  navegador, chave `pespo-list-expanded`). A opção "Mostrar sub-itens" continua valendo: desligada, o
+  servidor nem manda os filhos; ligada, eles aparecem sob o pai.
+- **Não feito:** linhas leves de itens de checklist sob o pai na lista (exigiria buscar a checklist de cada
+  item; os itens com data já aparecem no gantt).
+
 ## Integração com o Google Calendar — sincronização nos dois sentidos, reuniões e calendário (2026-09-24)
 
 A conexão pessoal com o Google Calendar já existia (agenda "Plane" com as tarefas atribuídas, só de ida,
