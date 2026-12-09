@@ -36,6 +36,7 @@ import { ModuleStatusDropdown } from "@/components/modules/module-status-dropdow
 import { ModuleCycleBadge } from "./module-cycle-badge";
 // hooks
 import { useMember } from "@/hooks/store/use-member";
+import { getModuleUpdateErrorMessage } from "@/helpers/module-update-error";
 import { useModule } from "@/hooks/store/use-module";
 import { useUserPermissions } from "@/hooks/store/user";
 import { useAppRouter } from "@/hooks/use-app-router";
@@ -139,7 +140,7 @@ export const ModuleCardItem = observer(function ModuleCardItem(props: Props) {
         setToast({
           type: TOAST_TYPE.ERROR,
           title: t("toast.error"),
-          message: err?.detail ?? t("ui.module_update_failed"),
+          message: getModuleUpdateErrorMessage(err),
         });
       });
   };

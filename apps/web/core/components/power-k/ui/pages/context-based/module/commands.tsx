@@ -18,6 +18,7 @@ import { copyTextToClipboard } from "@plane/utils";
 // components
 import type { TPowerKCommandConfig } from "@/components/power-k/core/types";
 // hooks
+import { getModuleUpdateErrorMessage } from "@/helpers/module-update-error";
 import { useModule } from "@/hooks/store/use-module";
 import { useUser } from "@/hooks/store/user";
 
@@ -43,11 +44,11 @@ export const usePowerKModuleContextBasedActions = (): TPowerKCommandConfig[] => 
     async (formData: Partial<IModule>) => {
       if (!workspaceSlug || !projectId || !moduleDetails) return;
       await updateModuleDetails(workspaceSlug.toString(), projectId.toString(), moduleDetails.id, formData).catch(
-        () => {
+        (err) => {
           setToast({
             type: TOAST_TYPE.ERROR,
             title: t("toast.error"),
-            message: t("module.could_not_be_updated"),
+            message: getModuleUpdateErrorMessage(err),
           });
         }
       );

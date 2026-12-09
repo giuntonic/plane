@@ -92,16 +92,22 @@ class ModuleWriteSerializer(BaseSerializer):
 
         # Pespo: o módulo só existe dentro de um ciclo.
         cycle = data["cycle"] if "cycle" in data else (instance.cycle if instance else None)
+        cycle_changed = instance is None or ("cycle" in data and (cycle.id if cycle else None) != instance.cycle_id)
         if instance is None and cycle is None:
             raise serializers.ValidationError({"cycle_id": "A module must belong to a cycle"})
+        if instance is not None and cycle is None and instance.cycle_id is not None:
+            raise serializers.ValidationError({"cycle_id": "A module cannot leave its cycle"})
         if instance is not None and cycle is None and MODULE_FIELDS_THAT_REQUIRE_CYCLE & set(data.keys()):
             # módulo antigo, sem ciclo: o ciclo é pedido na primeira edição
             raise serializers.ValidationError({"cycle_id": "Choose the cycle this module belongs to"})
         if cycle is not None:
-            if project is not None and cycle.project_id != project.id:
-                raise serializers.ValidationError({"cycle_id": "The cycle must belong to the same project"})
-            if cycle.archived_at is not None:
-                raise serializers.ValidationError({"cycle_id": "Archived cycles cannot receive modules"})
+            # Projeto e arquivamento só contam ao escolher o ciclo: o módulo mantido num ciclo que terminou (e
+            # depois foi arquivado) continua editável.
+            if cycle_changed:
+                if project is not None and cycle.project_id != project.id:
+                    raise serializers.ValidationError({"cycle_id": "The cycle must belong to the same project"})
+                if cycle.archived_at is not None:
+                    raise serializers.ValidationError({"cycle_id": "Archived cycles cannot receive modules"})
 
             cycle_start, cycle_end = cycle_date_bounds(cycle)
             if instance is None:
@@ -110,6 +116,10 @@ class ModuleWriteSerializer(BaseSerializer):
                     data["start_date"] = start_date = cycle_start
                 if "target_date" not in data and cycle_end:
                     data["target_date"] = target_date = cycle_end
+            # As datas só são conferidas quando elas ou o ciclo mudam: se o período do ciclo mudou depois, mudar o
+            # nome ou o status do módulo não pode travar.
+            if not (cycle_changed or "start_date" in data or "target_date" in data):
+                return data
             if (start_date and cycle_start and start_date < cycle_start) or (
                 target_date and cycle_end and target_date > cycle_end
             ):

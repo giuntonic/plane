@@ -119,6 +119,49 @@ class TestModuleBelongsToCycle:
         module.refresh_from_db()
         assert module.cycle_id is None
 
+    @pytest.mark.django_db
+    def test_module_kept_in_an_archived_cycle_stays_editable(self, session_client, workspace, project, cycle):
+        module = Module.objects.create(name="Histórico", project=project, workspace=workspace, cycle=cycle)
+        Cycle.objects.filter(pk=cycle.pk).update(archived_at=datetime(2027, 1, 5, tzinfo=dt_timezone.utc))
+        response = session_client.patch(modules_url(workspace, project, module.id), {"status": "completed"}, format="json")
+        assert response.status_code == status.HTTP_200_OK, response.data
+        # mas um ciclo arquivado não recebe módulo novo
+        response = session_client.post(
+            modules_url(workspace, project), {"name": "Novo", "cycle_id": str(cycle.id)}, format="json"
+        )
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+
+    @pytest.mark.django_db
+    def test_cycle_dates_changed_later_only_block_date_edits(self, session_client, workspace, project, cycle):
+        module = Module.objects.create(
+            name="Antes",
+            project=project,
+            workspace=workspace,
+            cycle=cycle,
+            start_date=date(2026, 12, 1),
+            target_date=date(2026, 12, 31),
+        )
+        # o ciclo encolheu depois que o módulo nasceu
+        Cycle.objects.filter(pk=cycle.pk).update(end_date=datetime(2026, 12, 15, 12, 0, tzinfo=dt_timezone.utc))
+        response = session_client.patch(modules_url(workspace, project, module.id), {"name": "Depois"}, format="json")
+        assert response.status_code == status.HTTP_200_OK, response.data
+        response = session_client.patch(
+            modules_url(workspace, project, module.id), {"target_date": "2026-12-20"}, format="json"
+        )
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+        response = session_client.patch(
+            modules_url(workspace, project, module.id), {"target_date": "2026-12-15"}, format="json"
+        )
+        assert response.status_code == status.HTTP_200_OK, response.data
+
+    @pytest.mark.django_db
+    def test_module_cannot_leave_its_cycle(self, session_client, workspace, project, cycle):
+        module = Module.objects.create(name="Preso", project=project, workspace=workspace, cycle=cycle)
+        response = session_client.patch(modules_url(workspace, project, module.id), {"cycle_id": None}, format="json")
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+        module.refresh_from_db()
+        assert module.cycle_id == cycle.id
+
 
 @pytest.mark.contract
 class TestProjectFeaturesDependency:

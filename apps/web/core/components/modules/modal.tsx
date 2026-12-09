@@ -18,6 +18,7 @@ import { EntityTemplateSelect } from "@/components/entity-templates/template-sel
 import { useEntityTemplateForCreate } from "@/components/entity-templates/use-template-for-create";
 import { ModuleForm } from "@/components/modules";
 // hooks
+import { getModuleUpdateErrorMessage } from "@/helpers/module-update-error";
 import { useIssues } from "@/hooks/store/use-issues";
 import { useModule } from "@/hooks/store/use-module";
 import { useProject } from "@/hooks/store/use-project";
@@ -112,7 +113,7 @@ export const CreateUpdateModuleModal = observer(function CreateUpdateModuleModal
         setToast({
           type: TOAST_TYPE.ERROR,
           title: t("toast.error"),
-          message: err?.detail ?? err?.error ?? t("ui.module_update_failed"),
+          message: getModuleUpdateErrorMessage(err),
         });
       });
   };
