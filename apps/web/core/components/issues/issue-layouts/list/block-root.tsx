@@ -10,6 +10,7 @@ import { combine } from "@atlaskit/pragmatic-drag-and-drop/combine";
 import { dropTargetForElements } from "@atlaskit/pragmatic-drag-and-drop/element/adapter";
 import { attachInstruction, extractInstruction } from "@atlaskit/pragmatic-drag-and-drop-hitbox/tree-item";
 import { observer } from "mobx-react";
+import { useParams } from "next/navigation";
 // plane helpers
 import { useOutsideClickDetector } from "@plane/hooks";
 // types
@@ -91,6 +92,7 @@ export const IssueBlockRoot = observer(function IssueBlockRoot(props: Props) {
   const issueBlockRef = useRef<HTMLDivElement | null>(null);
   // hooks
   const { isMobile } = usePlatformOS();
+  const { workspaceSlug } = useParams();
   // store hooks
   const { subIssues: subIssuesStore } = useIssueDetail(isEpic ? EIssueServiceType.EPICS : EIssueServiceType.ISSUES);
 
@@ -141,6 +143,23 @@ export const IssueBlockRoot = observer(function IssueBlockRoot(props: Props) {
   useOutsideClickDetector(issueBlockRef, () => {
     issueBlockRef?.current?.classList?.remove(HIGHLIGHT_CLASS);
   });
+
+  // Pespo (1.10): an item remembered as open loads its sub-items once, as clicking the arrow does. Without this
+  // the arrow shows open and nothing appears under it when "Mostrar sub-itens" is off.
+  const restoredOpenRef = useRef(isExpanded);
+  const parentProjectId = issuesMap[issueId]?.project_id;
+  const missingSubIssues = (issuesMap[issueId]?.sub_issues_count ?? 0) > (listChildIds?.length ?? 0);
+  useEffect(() => {
+    if (!restoredOpenRef.current) return;
+    if (!isExpanded) {
+      restoredOpenRef.current = false;
+      return;
+    }
+    if (isEpic || !missingSubIssues || !workspaceSlug || !parentProjectId) return;
+    restoredOpenRef.current = false;
+    if (subIssuesStore.subIssuesByIssueId(issueId)) return;
+    subIssuesStore.fetchSubIssues(workspaceSlug.toString(), parentProjectId, issueId).catch(() => undefined);
+  }, [isExpanded, isEpic, missingSubIssues, workspaceSlug, parentProjectId, issueId, subIssuesStore]);
 
   if (!issueId || !issuesMap[issueId]?.created_at) return null;
 

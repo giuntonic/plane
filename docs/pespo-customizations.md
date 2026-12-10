@@ -1293,11 +1293,18 @@ original):
 - **Atalhos de filtro** (`work-item-filters/filters-row.tsx`, prop `showShortcuts`, ligada nas raízes de projeto,
   visão, ciclo e módulo): "Meus itens", "Atrasados" (data final entre 2000-01-01 e ontem + estados não
   concluídos) e "Vencem esta semana" (hoje até +6 dias). São filtros comuns: aparecem como chips removíveis
-  na barra de filtros e podem ser salvos numa visão. "Limpar tudo" aparece quando há filtro ativo.
+  na barra de filtros e podem ser salvos numa visão. "Limpar tudo" aparece quando há filtro ativo. Um atalho
+  só acende quando a condição dele está aplicada ("Atrasados" é reconhecido pelo início 2000-01-01; "Vencem
+  esta semana", por hoje → +6). Outro filtro no mesmo campo (responsável, vencimento) só o bloqueia.
+- **Chip de intervalo de datas** (`rich-filters/filter-value-input/date/range.tsx`, arquivo do upstream): lê
+  as datas com `getDate` (data local). Com `new Date("AAAA-MM-DD")` (meia-noite UTC), no Brasil o chip mostrava
+  um dia a menos que o filtro aplicado.
 - **Lista hierárquica** (`issue-layouts/list/hierarchy.ts`): subitem cujo pai está na mesma lista deixa de
   aparecer solto e fica sob o pai (um nível aberto por padrão; o que o usuário abre/fecha fica guardado no
   navegador, chave `pespo-list-expanded`). A opção "Mostrar sub-itens" continua valendo: desligada, o
-  servidor nem manda os filhos; ligada, eles aparecem sob o pai.
+  servidor nem manda os filhos; ligada, eles aparecem sob o pai. Item lembrado como aberto busca os subitens
+  sozinho ao carregar (`block-root.tsx`), como o clique na seta faz; sem isso, com "Mostrar sub-itens"
+  desligado, a seta aparecia aberta sem nada embaixo.
 - **Não feito:** linhas leves de itens de checklist sob o pai na lista (exigiria buscar a checklist de cada
   item; os itens com data já aparecem no gantt).
 
