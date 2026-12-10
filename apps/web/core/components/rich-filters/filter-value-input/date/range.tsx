@@ -8,7 +8,7 @@ import React from "react";
 import { observer } from "mobx-react";
 // plane imports
 import type { TDateRangeFilterFieldConfig, TFilterConditionNodeForDisplay, TFilterProperty } from "@plane/types";
-import { cn, isValidDate, renderFormattedPayloadDate, toFilterArray } from "@plane/utils";
+import { cn, getDate, isValidDate, renderFormattedPayloadDate, toFilterArray } from "@plane/utils";
 // components
 import { DateRangeDropdown } from "@/components/dropdowns/date-range";
 // local imports
@@ -27,8 +27,10 @@ export const DateRangeFilterValueInput = observer(function DateRangeFilterValueI
   const { config, condition, isDisabled, onChange } = props;
   // derived values
   const [fromRaw, toRaw] = toFilterArray(condition.value) ?? [];
-  const from = isValidDate(fromRaw) ? new Date(fromRaw) : undefined;
-  const to = isValidDate(toRaw) ? new Date(toRaw) : undefined;
+  // Pespo (1.10): getDate reads "AAAA-MM-DD" as a local date. new Date() reads it as UTC midnight, which in
+  // Brazil is still the day before, so the chip showed one day less than the filter applied.
+  const from = isValidDate(fromRaw) ? getDate(fromRaw) : undefined;
+  const to = isValidDate(toRaw) ? getDate(toRaw) : undefined;
   const isIncomplete = !from || !to;
 
   // Handler for date range selection
