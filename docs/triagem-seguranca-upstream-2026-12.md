@@ -2,27 +2,45 @@
 
 A triagem anterior foi em 20–22/10/2026 (ver "Correções de segurança do upstream trazidas por cherry-pick" em
 `docs/pespo-customizations.md`). Desde então o `upstream/preview` recebeu uma leva grande de correções de segurança
-(INFRA-11xx/12xx, WEB-100xx/104xx/105xx, SECU-*). Esta lista compara o `upstream/preview` de 10/12 (`bfefb8d388`) com
+(INFRA-11xx/12xx, WEB-100xx/104xx/105xx, SECU-\*). Esta lista compara o `upstream/preview` de 10/12 (`bfefb8d388`) com
 o `pespo-preview-integration` (`1e6b5ee5cf`, que já tem os PRs #25, #26 e #27).
 
 Método: `git log --cherry-pick --right-only origin/pespo-preview-integration...upstream/preview -- apps/api apps/live
 packages/editor`, título por título. **Filtrar por palavras como "security" não basta**: várias correções têm só
 "fix:" no título (ex.: WEB-9425, WEB-10019, SECU-261).
 
-A branch `claude/seguranca-upstream-2026-12` tem o trabalho começado (cherry-pick `-x`, em ordem de data quando há
-dependência).
+O lote 1 (só api, seções A e B) está na branch `claude/seguranca-upstream-2026-12`, por cherry-pick `-x`, em ordem de
+data quando há dependência.
 
 ## A. Já na branch (cherry-pick feito)
 
-**Suíte do backend em 10/12, com o que está nesta seção:** 1893 passaram, 4 falharam e 20 deram erro. As 24 eram
-dos testes, não do código, e passaram depois de quatro ajustes (os 6 arquivos afetados: 64 passaram; a suíte inteira
-precisa rodar de novo): o `conftest.py` passou a carregar `mock_celery` e `mock_redis` (a parte de testes do upstream
-`0b9ca512c8`; 20 testes davam erro de fixture); `test_spaces_board_object_scope_app.py` perdeu o
-`from django.utils import timezone` na resolução de conflito do `d4927205c3`; o teste do anexo público em
-`test_static_asset_disposition_app.py` criava o anexo sem item e, desde o próprio `d4927205c3`, recebia 404 (o
-upstream tem o mesmo teste quebrado); e os testes de sanitização de módulo ganharam um ciclo (regra da 1.10). Ainda
-sem teste na homologação.
+**Testes do lote 1 inteiro (seções A e B), em 10/12:** suíte do backend com 2185 testes passando e 0 falhando.
 
+Testes do upstream que precisaram de ajuste (o código não mudou por causa deles):
+
+- `conftest.py` carrega `mock_celery` e `mock_redis` (parte de testes do upstream `0b9ca512c8`).
+- `test_static_asset_disposition_app.py`: o anexo do teste passou a ser de um item visível. Desde o `d4927205c3` o board
+  só serve anexo de item que mostra; o teste está quebrado no próprio upstream.
+- `test_generic_asset_patch_scope.py`: o convidado do teste passou a ter "ver tudo". Também está quebrado no upstream:
+  o `8eea1a025d` barra o convidado restrito em anexo sem item antes da regra testada. Na prática, um convidado restrito
+  não consegue confirmar pela API v1 um envio que não é de um item. Nenhuma integração nossa faz isso.
+- `test_rich_text_sanitization_app.py`: os módulos dos testes ganharam um ciclo (regra da 1.10).
+
+**Homologação, em 10/12:** api e workers em `87b4c145ba`, com a migration `0154`. Dois roteiros, antes e depois, sobre
+os mesmos dados (`/root/homolog-smoke/` na VPS): o de rotas e um novo, `smoke_conteudo.py`, que compara também o conteúdo
+das respostas (419 checagens; dono, equipe, cliente com "ver tudo" e convidado restrito; app e API v1). Nenhum erro 500.
+O que mudou, e por quê:
+
+| Quem                                | O quê                                                                                                              | Correção                                  |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------ | ----------------------------------------- |
+| todos                               | listas de membros só com os campos que a tela usa                                                                  | WEB-10019                                 |
+| equipe que não é admin do workspace | a lista de convites vem sem o link do convite (a opção "copiar link" some)                                         | `6d08dc10df`                              |
+| dono e admin do workspace           | webhooks só com os campos da tela; visitas recentes, menções e anexos da v1 não trazem projeto de que não é membro | WEB-10019, WEB-10174, WEB-10024, WEB-9423 |
+| cliente com "ver tudo"              | na API v1, sem e-mail dos outros e só com os projetos dele. **No app, nenhuma rota mudou de status**               | WEB-10372, WEB-10180                      |
+| convidado restrito                  | 403 ou 404 em subitens, links, seguidores, arquivos e tudo da v1 de item que não criou                             | WEB-9423 e as da seção A                  |
+
+O conteúdo existente (133 itens, 17 comentários, 8 páginas) sai igual do `nh3` novo, fora a formatação do `style` em 2
+páginas. Escritas do dia a dia (comentar, editar item, projeto e módulo) responderam igual.
 
 INFRA-1182 `ef9a7c1d41` (a migration de dados virou a nossa `0154`, porque a `0125` do upstream depende de uma
 migration que não está na nossa cadeia), INFRA-1189 `53d64ef14d` e `d49dead7ce`, INFRA-499 `be4b4ab1e3`,
@@ -38,34 +56,39 @@ WEB-10176 `514288c26c`, WEB-10179 `4cc356b2d8`, WEB-10172 `447733148f`, WEB-1017
 INFRA-1118 `a00293ec55` (com ele, as duas asserções do upstream em `test_issue_audit_fields.py` voltaram) e WEB-9423
 `3a932da1b3` (o filtro Pespo de comentários só da equipe continua por fora).
 
-## B. Faltam, só api, com conflito conhecido
+## B. Segunda leva, também na branch (10/12)
 
-| Commit | O quê | Observação |
-|---|---|---|
-| `7805576c98` WEB-9425 | escrita pela API externa limitada ao papel de quem tem a chave | dependência do `57a876da1d` (cria o `test_api_write_roles.py`) |
-| `57a876da1d` | upload de anexo pela v1 exige ser membro ativo | depois do WEB-9425 |
-| `63d5265af9` WEB-10024 | busca no projeto só para membro ativo | o bloco principal já entrou com o WEB-10180; pode ficar vazio |
-| `f08bc5e603` WEB-10025 | líder e responsáveis precisam ser membros ativos | conflito só em `test_projects.py` |
-| `ef559094a7` WEB-10177 | valida a entidade a que o asset é ligado | conflito em `asset/v2.py` (tem código Pespo de capa e revisão) |
-| `7f8aa4fb9d` WEB-10372 | esconde e-mails de convidados no `expand` da v1 | depende do INFRA-1118 (já entrou) |
-| `b170133459` WEB-10407 | votos e membros públicos pelo anchor | conflito só em teste |
-| `541a36abc8` | relações só com itens que a pessoa pode ver | `permissions/__init__.py` |
-| `77b9d20e2c` | não notifica convidado que não pode ver o item | `notification_task.py` tem código Pespo |
-| `10a3dfeda0` WEB-10499 | prova do e-mail convidado para aceitar convite ou se cadastrar | **cuidado**: os logins do cliente Pespo usam `WorkspaceMemberInvite` já aceito e `attach_client_logins` |
-| `b5f558f24e` WEB-10541 + `451c870604` | capa do projeto e logo só com asset próprio | conflito no serializer do projeto (`acervo_folder`) |
-| `4d2b52b6df` WEB-10405 | estilos inline só com propriedades do editor | conflito em `pyproject.toml`/`uv.lock` (o fork usa `requirements/*.txt`); conferir a allowlist dos nós Pespo no `content_validator.py` |
+Todos por `git cherry-pick -x`, em ordem de data. Com conflito resolvido à mão:
 
-## C. Faltam, só api, ainda não tentados
+| Commit                                | O quê                                                                  | Como ficou no Hub                                                                                                                                      |
+| ------------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| WEB-10025 `f08bc5e603`                | líder e responsável padrão do projeto precisam ser membros ativos      | só os testes desta correção em `test_projects.py`                                                                                                      |
+| WEB-10024 `63d5265af9`                | busca no projeto só para membro ativo                                  | o código já tinha entrado com o WEB-10180; vieram os testes                                                                                            |
+| WEB-10177 `ef559094a7`                | valida a entidade a que o anexo é ligado                               | mantido o tratamento Pespo de id vazio (`entity_id or None`)                                                                                           |
+| WEB-10407 `b170133459`                | votos e membros públicos pelo anchor                                   | conflito só de import no teste                                                                                                                         |
+| WEB-10372 `7f8aa4fb9d`                | esconde e-mails de convidados no `expand` da v1                        | a validação nova de etiquetas que veio no mesmo trecho ficou de fora (é de outro commit)                                                               |
+| `77b9d20e2c`                          | não notifica convidado que não pode ver o item                         | sem mudança nas regras Pespo do `notification_task.py`                                                                                                 |
+| WEB-10497 `327244d024`                | encerra todas as sessões quando o e-mail da conta muda                 | `is_email_verified` continua voltando para `False`; marcar como verificado é do INFRA-1126 (lote 2)                                                    |
+| WEB-10541 `b5f558f24e` + `451c870604` | capa do projeto e logo só com anexo próprio                            | ao lado das validações Pespo de reunião, avisos e Drive                                                                                                |
+| SECU-261 `810f850d2f`                 | quem não é admin não apaga subitem de outra pessoa (o subitem é solto) | ao lado do `hide_team_only_comments`                                                                                                                   |
+| WEB-10405 `4d2b52b6df`                | estilos inline só com propriedades do editor                           | `nh3` 0.2.18 → 0.3.8 em `requirements/base.txt` (sem `uv.lock`). Na cópia da homologação, o conteúdo só usa `background-color`, que continua permitido |
 
-`26e43c9b65` (recusa corpo JSON escalar na v1), `e72bf10fa5` (tamanho do anexo como texto; robustez contra
-`1e400`), WEB-10019 `6190932e2b` (`fields=` respeitado no `DynamicBaseSerializer`), WEB-10020 `72df315335` (upload de
-capa do projeto preso ao workspace e a admins), WEB-10182 `e25ac54fa3` (PATCH de asset pela API confere o direito de
-editar), WEB-10188 `99a6f23d45` (limite de tamanho das respostas buscadas fora), WEB-10189 `cb9071f493` (origens de
-CORS; conferir o que o `.env` define), INFRA-1126 `c2b4cc8d73`, `0502bf94b4` (proxy do Unsplash), INFRA-1231
-`3ad2c27f1c` (`NUM_PROXIES` padrão 1: certo para `plane.` atrás só do Caddy), WEB-10288 `6a684a732f`, WEB-10374
-`4283491d40`, WEB-10497 `327244d024` (encerra as sessões quando o e-mail da conta muda), SECU-261 `810f850d2f` (não
-apaga sub-itens de outras pessoas), SECU-275 `5468ae375a` (`deleted_at` e `progress_snapshot` fora da edição do
-ciclo), `982fe6dc4d` (pode já estar coberto pelo `redis.py` do INFRA-1195).
+Sem conflito: `26e43c9b65`, `e72bf10fa5`, WEB-9425 `7805576c98`, `57a876da1d`, WEB-10020 `72df315335`, WEB-10019
+`6190932e2b` (precisou do `4d3767910d`, que faz relação vazia sair `null` em vez de `{}` no `expand`), WEB-10182
+`e25ac54fa3`, WEB-10188 `99a6f23d45`, WEB-10189 `cb9071f493`, `0502bf94b4`, WEB-10374 `4283491d40`, WEB-10288
+`6a684a732f`, INFRA-1231 `3ad2c27f1c`, `541a36abc8` e SECU-275 `5468ae375a`.
+
+Redundante: `982fe6dc4d` (o `redis.py` do INFRA-1195 já contém essa mudança).
+
+## C. Passaram para o lote 2
+
+`c2b4cc8d73` (INFRA-1126, instância sem SMTP) e `10a3dfeda0` (WEB-10499, prova do e-mail convidado). Os dois
+completam o `0a6fb5ecb3`, que mexe também no web (o link do convite precisa sobreviver ao login). Sozinhos, deixariam
+o convite do cliente pela metade.
+
+**O que fica aberto até lá:** com cadastro desligado e senha ligada (a configuração da cópia da homologação), quem
+souber um e-mail convidado que ainda não tem conta consegue se cadastrar com senha nesse e-mail e aceitar o convite,
+sem provar que o e-mail é dele. Por isso os três devem ser os primeiros do lote 2.
 
 ## D. Lote 2: api junto com web, space, live ou editor (rebuild dessas imagens e teste de tela)
 
@@ -73,7 +96,8 @@ WEB-10027 `3c5e52fd96` (POST legado de file-asset; api, space e packages), WEB-1
 em cada socket do live), SECU-2 `60d7b8455a` (autenticação dos endpoints HTTP do live e das imagens do PDF), WEB-10191
 `5071f2cad7` (ids do PDF no live), INFRA-1222 `bdb24bcc08`, INFRA-1223 `d375d6da6e`, INFRA-1243 `143f247182`,
 WEB-10190 `cfd3dc1ea1` (editor), WEB-10169 `d01950a222` (código de login com 8 dígitos: o campo do web e do space
-precisa aceitar) e INFRA-1126 `0a6fb5ecb3` (e-mail verificado para aceitar convite; api e web).
+precisa aceitar) e INFRA-1126 `0a6fb5ecb3` (e-mail verificado para aceitar convite; api e web), seguido de `c2b4cc8d73` e
+`10a3dfeda0` (ver seção C).
 
 ## E. Dependências (por último, com build)
 
@@ -88,6 +112,13 @@ Python: `7466675e47`, `490619341f` (djangorestframework e toml), `a0efb67369`/`e
 MinIO por instalação; já usamos usuário IAM próprio), `2f625fc743` (migration que tira um campo sem uso), `9a2e404025`
 (aviso no admin), `8d650dd0f7` (CI), `23dcfbff5e`, os de imagem do MinIO e do modo sem internet, e os de bug ou
 recurso sem relação com segurança.
+
+## G. Chegaram ao upstream depois desta triagem (10/12, à noite)
+
+Só api, ainda não portados: WEB-10559 `d1af232b10` (regra do convidado restrito nos relatórios), WEB-10558
+`7c8be2b084` (item da entrada continua na triagem), INFRA-1537 `cb8d8935f6` (API de admin só aceita sessão do
+god-mode), WEB-10556 `fd227964cd` (dono de ciclo na v1 precisa ser do projeto) e WEB-9570 `7fe3e20e00` (acesso de quem
+se cadastrou termina quando o dono do e-mail entra pela primeira vez; ver junto com os convites).
 
 ## Pontos de atenção do Hub
 

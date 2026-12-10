@@ -1121,6 +1121,29 @@ entrada no topo de `PESPO_RELEASES`, com a data do deploy, o resumo, as novidade
 
 ---
 
+## Correções de segurança do upstream, lote 1: só api (2026-12-10)
+
+Segunda rodada de correções do upstream, de 22/10 a 10/12, todas por `git cherry-pick -x`. A lista commit a commit, o
+que ficou para o lote 2 e os pontos de atenção estão em `docs/triagem-seguranca-upstream-2026-12.md`.
+
+- **Muda para a equipe:** quem não é admin, ao apagar um item, não apaga mais os subitens que outra pessoa criou (eles
+  ficam soltos); trocar o e-mail da conta encerra todas as sessões abertas; pela API v1, editar ou apagar comentário e
+  anexo de outra pessoa exige ser admin do projeto ou do workspace.
+- **Muda para cliente e convidado:** não recebem mais o e-mail das outras pessoas na API v1, nem dados além de nome e
+  papel na lista de membros; o convidado restrito não é avisado de item que não pode ver; relações mostram só itens
+  que a pessoa pode ver.
+- **Migration:** `0154_reset_project_deploy_board_identity`, cópia da `0125` do upstream na nossa cadeia (só dados,
+  nos links públicos de projeto).
+- **Dependência:** `nh3` 0.2.18 → 0.3.8 (filtro de estilos inline). Só ficam `color`, `background-color`, `text-align`,
+  `width` e `min-width`. **Bloco novo do editor que grave outro estilo precisa entrar em `ALLOWED_STYLE_PROPERTIES`**
+  (`apps/api/plane/utils/content_validator.py`), senão o estilo some ao salvar.
+- **Limite de tentativas por IP:** `NUM_PROXIES` passa a valer 1 sem configuração (um proxy, o Caddy). Na homologação,
+  que fica atrás da Cloudflare, o IP contado é o da Cloudflare.
+- **Risco de upgrade:** baixo. São commits do próprio upstream; os trechos em que a regra Pespo convive com a deles
+  estão na seção B da triagem.
+
+---
+
 ## Correções de segurança do upstream trazidas por cherry-pick (2026-10-20)
 
 O `upstream/preview` estava 133 commits à frente, e no meio deles veio a reestruturação **#9884** (remove
