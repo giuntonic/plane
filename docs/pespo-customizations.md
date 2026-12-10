@@ -1121,6 +1121,26 @@ entrada no topo de `PESPO_RELEASES`, com a data do deploy, o resumo, as novidade
 
 ---
 
+## Edição ao vivo, editor e login por código (segurança do upstream, resto do lote 2, 2026-12-10)
+
+Treze correções do upstream por `git cherry-pick -x` e dois ajustes do Hub. A lista, os conflitos e a ordem do deploy estão
+na seção D de `docs/triagem-seguranca-upstream-2026-12.md`.
+
+- **Muda para a equipe:** o código de login por e-mail passa a ter 8 dígitos. Quem usa o god-mode entra de novo uma vez.
+  O título da página é salvo em nome de quem o mudou, não de quem abriu a página primeiro.
+- **Muda para cliente e convidado:** o código também tem 8 dígitos. Nas páginas do projeto eles continuam vendo a
+  edição ao vivo, agora também só para leitura no servidor. Continuam editando as páginas que são deles.
+- **O que fecha:** o servidor de edição ao vivo confere o acesso à página em cada conexão.
+- **Do Hub** (`apps/live/src/lib/auth.ts`): dois ajustes para o Hocuspocus 2 (o upstream está no 3): a conexão
+  só-leitura é marcada em `connection`, e o projeto da página volta no retorno do `onAuthenticate`, não no contexto.
+- **Bloco novo do editor:** id de anexo que não é UUID não chega mais à API (`isValidAssetId`, em
+  `packages/utils/src/editor/common.ts`), e cor só vira estilo se passar em `isValidCssColor`
+  (`packages/editor/src/core/helpers/common.ts`).
+- **Testes:** `apps/live/tests/`, `packages/utils/src/file.test.ts` e, na homologação, `/root/homolog-smoke/fluxo_live.sh`.
+- **Risco de upgrade:** baixo. Ao subir o Hocuspocus para o 3, volte à versão do upstream de `auth.ts` e rode os testes.
+
+---
+
 ## Convites exigem e-mail provado (segurança do upstream, lote 2, 2026-12-10)
 
 Quatro correções do upstream por `git cherry-pick -x` (`0a6fb5ecb3`, `c2b4cc8d73`, `10a3dfeda0`, `7fe3e20e00`) e uma do
