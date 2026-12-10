@@ -8,6 +8,7 @@ import { set, cloneDeep, isEqual } from "lodash-es";
 import { action, computed, makeObservable, observable, runInAction } from "mobx";
 import { computedFn } from "mobx-utils";
 // plane imports
+import { EIssueFilterType } from "@plane/constants";
 import type { IWorkspaceView } from "@plane/types";
 // services
 import { WorkspaceService } from "@/services/workspace.service";
@@ -180,6 +181,21 @@ export class GlobalViewStore implements IGlobalViewStore {
         );
         this.rootStore.issue.workspaceIssues.fetchIssuesWithExistingPagination(workspaceSlug, viewId, "mutation");
       }
+      // Pespo: a visão aberta passa na hora para o formato e as opções de exibição salvos no formulário
+      if (shouldSyncFilters && currentView && this.rootStore.router.globalViewId === viewId) {
+        const { updateFilters } = this.rootStore.issue.workspaceIssuesFilter;
+        const { display_filters, display_properties } = currentView;
+        if (display_properties && !isEqual(currentViewData?.display_properties, display_properties))
+          await updateFilters(
+            workspaceSlug,
+            undefined,
+            EIssueFilterType.DISPLAY_PROPERTIES,
+            display_properties,
+            viewId
+          );
+        if (display_filters && !isEqual(currentViewData?.display_filters, display_filters))
+          await updateFilters(workspaceSlug, undefined, EIssueFilterType.DISPLAY_FILTERS, display_filters, viewId);
+      }
       return currentView;
     } catch {
       Object.keys(data).forEach((key) => {
@@ -194,10 +210,10 @@ export class GlobalViewStore implements IGlobalViewStore {
    * @param workspaceSlug
    * @param viewId
    */
-  deleteGlobalView = async (workspaceSlug: string, viewId: string): Promise<any> =>
-    await this.workspaceService.deleteView(workspaceSlug, viewId).then(() => {
-      runInAction(() => {
-        delete this.globalViewMap[viewId];
-      });
+  deleteGlobalView = async (workspaceSlug: string, viewId: string): Promise<any> => {
+    await this.workspaceService.deleteView(workspaceSlug, viewId);
+    runInAction(() => {
+      delete this.globalViewMap[viewId];
     });
+  };
 }

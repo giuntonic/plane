@@ -26,7 +26,7 @@ export const PESPO_RELEASES: TPespoRelease[] = [
     summary:
       "As Visualizações do espaço de trabalho ganham kanban, calendário e gantt, com os itens de todos os projetos.",
     features: [
-      "Visualizações: escolha entre kanban, calendário, planilha e gantt no topo da tela. Nas visões salvas, o formato vale para todos.",
+      "Visualizações: escolha entre kanban, calendário, planilha e gantt no topo da tela. Nas visões salvas, o formato escolhido ao criar ou editar vale para todos.",
       "Kanban com itens de vários projetos, agrupado por grupo de estado, projeto, prioridade ou responsável. Arrastar o cartão muda o item no projeto dele.",
       "No kanban, no calendário e no gantt das Visualizações, cada item mostra de qual projeto é.",
       '"Seu trabalho": dá para arrastar o cartão entre os grupos de estado.',

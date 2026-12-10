@@ -1277,8 +1277,9 @@ As Visualizações do espaço de trabalho (`/<espaço>/workspace-views/…`: Tod
 só tinham a planilha. Agora também abrem como kanban, calendário e gantt, com itens de todos os projetos.
 
 - **Escolha do formato:** no topo da tela (`workspace-views/header.tsx`) e ao criar ou editar uma visão
-  (`workspace/views/form.tsx`). Visão padrão guarda o formato no navegador; visão salva guarda no servidor, para todos.
-  Visão trancada não mostra o seletor.
+  (`workspace/views/form.tsx`). Visão padrão guarda o formato no navegador. Visão salva guarda no servidor, para
+  todos, o formato escolhido ao criar ou editar; trocar pelo topo vale só até recarregar. A edição passa a valer na hora
+  na visão aberta (`updateGlobalView`). Visão trancada não mostra o seletor.
 - **Kanban:** agrupa por grupo de estado (padrão), projeto, prioridade ou responsável. Estado, etiqueta, ciclo e módulo
   são de cada projeto, então não viram coluna; subgrupos e ordem manual também ficam de fora. As regras estão em
   `getWorkspaceViewDisplayFilters` (`packages/utils/src/work-item/workspace-view.ts`).

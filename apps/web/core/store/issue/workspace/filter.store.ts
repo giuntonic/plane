@@ -231,6 +231,7 @@ export class WorkspaceIssuesFilter extends IssueFilterHelperStore implements IWo
             ..._filters.displayFilters,
             ...updatedDisplayFilters,
           });
+          const hasLayoutChanged = displayFilters.layout !== _filters.displayFilters.layout;
           _filters.displayFilters = displayFilters;
 
           runInAction(() => {
@@ -244,7 +245,7 @@ export class WorkspaceIssuesFilter extends IssueFilterHelperStore implements IWo
           });
 
           // Pespo: ao trocar de formato, quem busca os itens é o formato novo (cada um pagina e agrupa do seu jeito)
-          if (this.getShouldClearIssues(updatedDisplayFilters)) this.rootIssueStore.workspaceIssues.clear();
+          if (hasLayoutChanged) this.rootIssueStore.workspaceIssues.clear();
           else if (this.getShouldReFetchIssues(updatedDisplayFilters))
             this.rootIssueStore.workspaceIssues.fetchIssuesWithExistingPagination(workspaceSlug, viewId, "mutation");
 
