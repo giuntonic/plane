@@ -10,6 +10,7 @@ import { useParams } from "next/navigation";
 import { MoreHorizontal } from "lucide-react";
 // plane imports
 import { useOutsideClickDetector } from "@plane/hooks";
+import { useTranslation } from "@plane/i18n";
 import { Popover } from "@plane/propel/popover";
 import type { TIssue } from "@plane/types";
 import { ControlLink } from "@plane/ui";
@@ -23,11 +24,13 @@ import { useIssueStoreType } from "@/hooks/use-issue-layout-store";
 import useIssuePeekOverviewRedirection from "@/hooks/use-issue-peek-overview-redirection";
 import { usePlatformOS } from "@/hooks/use-platform-os";
 // components
+import { ButtonAvatars } from "@/components/dropdowns/member/avatar";
 import { IssueIdentifier } from "@/components/issues/issue-detail/issue-identifier";
 // local components
 import { WorkItemPreviewCard } from "../../preview-card";
 import type { TRenderQuickActions } from "../list/list-view-types";
 import type { CalendarStoreType } from "./base-calendar-root";
+import { useCalendarDetail } from "./detail-context";
 
 type Props = {
   issue: TIssue;
@@ -56,6 +59,10 @@ export const CalendarIssueBlock = observer(
 
     const stateColor = getProjectStates(issue?.project_id)?.find((state) => state?.id == issue?.state_id)?.color || "";
     const projectIdentifier = getProjectIdentifierById(issue?.project_id);
+    const { detailed } = useCalendarDetail();
+    const { t } = useTranslation();
+    const stateName = getProjectStates(issue?.project_id)?.find((state) => state?.id == issue?.state_id)?.name;
+    const assigneeIds = issue?.assignee_ids ?? [];
 
     // handlers
     const handleIssuePeekOverview = (peekIssue: TIssue) =>
@@ -116,7 +123,7 @@ export const CalendarIssueBlock = observer(
                 <div
                   ref={blockRef}
                   className={cn(
-                    "group/calendar-block flex h-10 w-full items-center justify-between gap-1.5 rounded-sm px-4 py-1.5 md:h-8 md:px-1",
+                    "group/calendar-block flex min-h-10 w-full items-center justify-between gap-1.5 rounded-sm px-4 py-1.5 md:min-h-8 md:px-1",
                     {
                       "border-accent-strong bg-surface-2 shadow-raised-200": isDragging,
                       "bg-surface-1 hover:bg-surface-2": !isDragging,
@@ -140,8 +147,25 @@ export const CalendarIssueBlock = observer(
                         displayProperties={issuesFilter?.issueFilters?.displayProperties}
                       />
                     )}
-                    <div className="truncate text-13 font-medium md:text-11 md:font-regular">{issue.name}</div>
+                    <div className="min-w-0">
+                      <div className="truncate text-13 font-medium md:text-11 md:font-regular">{issue.name}</div>
+                      {detailed && (
+                        <div className="flex items-center gap-1.5 truncate text-[10px] text-tertiary">
+                          {stateName && <span className="truncate">{stateName}</span>}
+                          {issue.priority && issue.priority !== "none" && <span>{t(issue.priority)}</span>}
+                          {(issue.sub_issues_count ?? 0) > 0 && (
+                            <span>{t("ui.calendar_sub_items", { count: issue.sub_issues_count })}</span>
+                          )}
+                        </div>
+                      )}
+                    </div>
                   </div>
+                  {/* Pespo (1.10): who is on it */}
+                  {assigneeIds.length > 0 && (
+                    <div className="flex-shrink-0 group-hover/calendar-block:hidden">
+                      <ButtonAvatars showTooltip={false} userIds={assigneeIds} size="sm" />
+                    </div>
+                  )}
                   {/* Wrapper exists only to stop clicks reaching the ControlLink; the
                       quick-action menu inside carries its own interactive semantics. */}
                   <div

@@ -11,6 +11,7 @@ import type { TIssue, IIssueDisplayProperties, TIssueMap, TGroupedIssues } from 
 import type { TSelectionHelper } from "@/hooks/use-multiple-select";
 // types
 import { IssueBlockRoot } from "./block-root";
+import { buildListHierarchy } from "./hierarchy";
 import type { TRenderQuickActions } from "./list-view-types";
 
 interface Props {
@@ -44,11 +45,13 @@ export function IssueBlocksList(props: Props) {
     isEpic = false,
   } = props;
 
+  // Pespo (1.10): a sub-item whose parent is in the same list is shown under the parent, not loose.
+  const { rootIds, childIdsByParent } = buildListHierarchy(issueIds, issuesMap);
+
   return (
     <div className="relative h-full w-full">
-      {issueIds &&
-        issueIds.length > 0 &&
-        issueIds.map((issueId: string, index: number) => (
+      {rootIds.length > 0 &&
+        rootIds.map((issueId: string, index: number) => (
           <IssueBlockRoot
             key={issueId}
             issueId={issueId}
@@ -62,7 +65,8 @@ export function IssueBlocksList(props: Props) {
             containerRef={containerRef}
             selectionHelpers={selectionHelpers}
             groupId={groupId}
-            isLastChild={index === issueIds.length - 1}
+            isLastChild={index === rootIds.length - 1}
+            listChildIdsByParent={childIdsByParent}
             isDragAllowed={isDragAllowed}
             canDropOverIssue={canDropOverIssue}
             isEpic={isEpic}

@@ -21,6 +21,26 @@ export type TPespoRelease = {
 
 export const PESPO_RELEASES: TPespoRelease[] = [
   {
+    version: "1.10",
+    date: "2026-12-09",
+    summary:
+      "Ciclos e módulos ligados, gantt mais claro com subitens e checklist, item de trabalho mais enxuto, filtros com atalhos e calendário com mais detalhes.",
+    features: [
+      'Módulos passam a ficar dentro de um ciclo: o módulo herda as datas do ciclo, aparece dentro da página do ciclo e, na lista de módulos, agrupado por ciclo. No fim do ciclo, uma tela pede o destino de cada módulo aberto (mover, manter ou concluir). Módulos antigos ficam "sem ciclo" até alguém escolher um.',
+      'Gantt: subitens abaixo do item-pai (recolhíveis), itens de checklist com data como marcadores, "Colorir por" (estado, prioridade, projeto, responsável, ciclo, módulo, etiqueta), linha de hoje, barra preenchida pelo progresso e contorno vermelho nos atrasados.',
+      'Gantt também em "Seu trabalho" (atribuídos, criados e inscritos).',
+      "Item de trabalho mais enxuto: estado, responsáveis, prioridade, datas e etiquetas ficam em chips logo abaixo do título.",
+      'Filtros com atalhos: "Meus itens", "Atrasados" e "Vencem esta semana", mais "Limpar tudo".',
+      "Lista com hierarquia: subitens aparecem sob o item-pai, e o que você abre ou fecha fica guardado.",
+      "Calendário: avatares nos cartões, modo Compacto ou Detalhado e itens de checklist com data no dia certo.",
+      "Datas digitáveis (dd/mm/aaaa) nos seletores de data.",
+    ],
+    fixes: [
+      "Anotações da página inicial: texto legível no modo escuro e nas notas coloridas.",
+      "Seletor de data: menus de mês e ano com as cores do tema.",
+    ],
+  },
+  {
     version: "1.8",
     date: "2026-11-02",
     summary:
