@@ -41,6 +41,7 @@ from plane.db.models import (
 )
 
 from .base import BaseAPIView
+from .issue import guest_cannot_view_issue, is_restricted_guest
 from plane.bgtasks.webhook_task import model_activity
 from plane.utils.host import base_host
 from plane.utils.order_queryset import ISSUE_ORDER_BY_ALLOWLIST, MODULE_ORDER_BY_ALLOWLIST, sanitize_order_by
@@ -273,7 +274,7 @@ class ModuleListCreateAPIEndpoint(BaseAPIView):
             request=request,
             queryset=(self.get_queryset().filter(archived_at__isnull=True)),
             on_results=lambda modules: ModuleSerializer(
-                modules, many=True, fields=self.fields, expand=self.expand
+                modules, many=True, fields=self.fields, expand=self.expand, context={"request": self.request}
             ).data,
         )
 
@@ -521,7 +522,9 @@ class ModuleDetailAPIEndpoint(BaseAPIView):
         Retrieve details of a specific module.
         """
         queryset = self.get_queryset().filter(archived_at__isnull=True).get(pk=pk)
-        data = ModuleSerializer(queryset, fields=self.fields, expand=self.expand).data
+        data = ModuleSerializer(
+            queryset, fields=self.fields, expand=self.expand, context={"request": self.request}
+        ).data
         return Response(data, status=status.HTTP_200_OK)
 
     @module_docs(
@@ -682,10 +685,18 @@ class ModuleIssueListCreateAPIEndpoint(BaseAPIView):
                 .values("count")
             )
         )
+
+        # Restricted guests (GUEST role, guest_view_all_features disabled) may
+        # only see work items they created -- mirrors IssueDetailEndpoint.get.
+        if is_restricted_guest(request.user.id, project_id, slug):
+            issues = issues.filter(created_by=request.user)
+
         return self.paginate(
             request=request,
             queryset=(issues),
-            on_results=lambda issues: IssueSerializer(issues, many=True, fields=self.fields, expand=self.expand).data,
+            on_results=lambda issues: IssueSerializer(
+                issues, many=True, fields=self.fields, expand=self.expand, context={"request": self.request}
+            ).data,
         )
 
     @module_issue_docs(
@@ -853,6 +864,10 @@ class ModuleIssueDetailAPIEndpoint(BaseAPIView):
         Retrieve all work items assigned to a module with detailed information.
         Returns paginated results including assignees, labels, and attachments.
         """
+        issue = Issue.objects.get(workspace__slug=slug, project_id=project_id, pk=issue_id)
+        if guest_cannot_view_issue(request.user.id, issue, slug):
+            raise Issue.DoesNotExist()
+
         order_by = sanitize_order_by(request.GET.get("order_by", "created_at"), ISSUE_ORDER_BY_ALLOWLIST, "created_at")
         issues = (
             Issue.issue_objects.filter(
@@ -895,7 +910,9 @@ class ModuleIssueDetailAPIEndpoint(BaseAPIView):
         return self.paginate(
             request=request,
             queryset=(issues),
-            on_results=lambda issues: IssueSerializer(issues, many=True, fields=self.fields, expand=self.expand).data,
+            on_results=lambda issues: IssueSerializer(
+                issues, many=True, fields=self.fields, expand=self.expand, context={"request": self.request}
+            ).data,
         )
 
     @module_issue_docs(
@@ -1063,7 +1080,7 @@ class ModuleArchiveUnarchiveAPIEndpoint(BaseAPIView):
             request=request,
             queryset=(self.get_queryset()),
             on_results=lambda modules: ModuleSerializer(
-                modules, many=True, fields=self.fields, expand=self.expand
+                modules, many=True, fields=self.fields, expand=self.expand, context={"request": self.request}
             ).data,
         )
 
