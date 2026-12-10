@@ -12,7 +12,16 @@ packages/editor`, título por título. **Filtrar por palavras como "security" n�
 A branch `claude/seguranca-upstream-2026-12` tem o trabalho começado (cherry-pick `-x`, em ordem de data quando há
 dependência).
 
-## A. Já na branch (cherry-pick feito, ainda sem teste)
+## A. Já na branch (cherry-pick feito)
+
+**Suíte do backend em 10/12, com o que está nesta seção:** 1897 passaram depois de quatro ajustes nos testes
+(nenhum no código): o `conftest.py` passou a carregar `mock_celery` e `mock_redis` (a parte de testes do upstream
+`0b9ca512c8`; 20 testes davam erro de fixture); `test_spaces_board_object_scope_app.py` perdeu o
+`from django.utils import timezone` na resolução de conflito do `d4927205c3`; o teste do anexo público em
+`test_static_asset_disposition_app.py` criava o anexo sem item e, desde o próprio `d4927205c3`, recebia 404 (o
+upstream tem o mesmo teste quebrado); e os testes de sanitização de módulo ganharam um ciclo (regra da 1.10). Ainda
+sem teste na homologação.
+
 
 INFRA-1182 `ef9a7c1d41` (a migration de dados virou a nossa `0154`, porque a `0125` do upstream depende de uma
 migration que não está na nossa cadeia), INFRA-1189 `53d64ef14d` e `d49dead7ce`, INFRA-499 `be4b4ab1e3`,

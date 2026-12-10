@@ -6,12 +6,14 @@
 comment endpoints is stored sanitised, like work item descriptions and comments.
 """
 
+from datetime import datetime, timezone as dt_timezone
 from unittest import mock
 
 import pytest
 from rest_framework import status
 
 from plane.db.models import (
+    Cycle,
     DeployBoard,
     Issue,
     IssueComment,
@@ -79,18 +81,32 @@ def _modules_url(workspace, project):
 @pytest.mark.contract
 @pytest.mark.usefixtures("mock_celery")
 class TestModuleDescriptionSanitised:
+    # Pespo (1.10): módulo só existe dentro de um ciclo, então os testes do upstream ganham um.
+    @pytest.fixture
+    def cycle(self, project, workspace, create_user):
+        return Cycle.objects.create(
+            name="Ciclo",
+            project=project,
+            workspace=workspace,
+            owned_by=create_user,
+            start_date=datetime(2026, 12, 1, 12, 0, tzinfo=dt_timezone.utc),
+            end_date=datetime(2026, 12, 31, 12, 0, tzinfo=dt_timezone.utc),
+        )
+
     @pytest.mark.django_db
-    def test_create_stores_sanitised_description(self, session_client, workspace, project):
+    def test_create_stores_sanitised_description(self, session_client, workspace, project, cycle):
         response = session_client.post(
-            _modules_url(workspace, project), {"name": "Mod", "description_html": RICH_TEXT}, format="json"
+            _modules_url(workspace, project),
+            {"name": "Mod", "description_html": RICH_TEXT, "cycle_id": str(cycle.id)},
+            format="json",
         )
 
         assert response.status_code == status.HTTP_201_CREATED, response.data
         _assert_sanitised(Module.objects.get(pk=response.data["id"]).description_html)
 
     @pytest.mark.django_db
-    def test_update_stores_sanitised_description(self, session_client, workspace, project):
-        module = Module.objects.create(name="Mod", project=project, workspace=workspace)
+    def test_update_stores_sanitised_description(self, session_client, workspace, project, cycle):
+        module = Module.objects.create(name="Mod", project=project, workspace=workspace, cycle=cycle)
 
         response = session_client.patch(
             f"{_modules_url(workspace, project)}{module.id}/", {"description_html": RICH_TEXT}, format="json"
@@ -101,10 +117,12 @@ class TestModuleDescriptionSanitised:
         _assert_sanitised(module.description_html)
 
     @pytest.mark.django_db
-    def test_non_string_description_is_stored_unchanged(self, session_client, workspace, project):
+    def test_non_string_description_is_stored_unchanged(self, session_client, workspace, project, cycle):
         doc = {"type": "doc", "content": []}
         response = session_client.post(
-            _modules_url(workspace, project), {"name": "Doc Mod", "description_html": doc}, format="json"
+            _modules_url(workspace, project),
+            {"name": "Doc Mod", "description_html": doc, "cycle_id": str(cycle.id)},
+            format="json",
         )
 
         assert response.status_code == status.HTTP_201_CREATED, response.data
