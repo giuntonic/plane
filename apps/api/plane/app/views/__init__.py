@@ -204,6 +204,7 @@ from .issue.checklist import (
     IssueChecklistItemDetailEndpoint,
     IssueChecklistEndpoint,
     IssueChecklistDetailEndpoint,
+    WorkspaceDatedChecklistItemsEndpoint,
 )
 from .issue.card import ProjectCardExtrasEndpoint, IssueCoverEndpoint
 from .issue.recurrence import IssueRecurrenceEndpoint

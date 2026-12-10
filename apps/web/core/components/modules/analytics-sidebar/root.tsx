@@ -36,6 +36,7 @@ import { MemberDropdown } from "@/components/dropdowns/member/dropdown";
 import { CreateUpdateModuleLinkModal, ModuleAnalyticsProgress, ModuleLinksList } from "@/components/modules";
 // hooks
 import { useProjectEstimates } from "@/hooks/store/estimates";
+import { getModuleUpdateErrorMessage } from "@/helpers/module-update-error";
 import { useModule } from "@/hooks/store/use-module";
 import { useUserPermissions } from "@/hooks/store/user";
 // plane web constants
@@ -79,9 +80,20 @@ export const ModuleAnalyticsSidebar = observer(function ModuleAnalyticsSidebar(p
     defaultValues,
   });
 
-  const submitChanges = async (data: Partial<IModule>) => {
-    if (!workspaceSlug || !projectId || !moduleId) return;
-    await updateModuleDetails(workspaceSlug.toString(), projectId.toString(), moduleId.toString(), data);
+  /** Pespo: a recusa do backend (ex.: módulo antigo sem ciclo) vira um aviso; antes ficava só no console. */
+  const submitChanges = async (data: Partial<IModule>): Promise<boolean> => {
+    if (!workspaceSlug || !projectId || !moduleId) return false;
+    try {
+      await updateModuleDetails(workspaceSlug.toString(), projectId.toString(), moduleId.toString(), data);
+      return true;
+    } catch (error) {
+      setToast({
+        type: TOAST_TYPE.ERROR,
+        title: t("toast.error"),
+        message: getModuleUpdateErrorMessage(error),
+      });
+      return false;
+    }
   };
 
   const handleCreateLink = async (formData: ModuleLink) => {
@@ -115,10 +127,11 @@ export const ModuleAnalyticsSidebar = observer(function ModuleAnalyticsSidebar(p
   };
 
   const handleDateChange = async (startDate: Date | undefined, targetDate: Date | undefined) => {
-    submitChanges({
+    const updated = await submitChanges({
       start_date: startDate ? renderFormattedPayloadDate(startDate) : null,
       target_date: targetDate ? renderFormattedPayloadDate(targetDate) : null,
     });
+    if (!updated) return;
     setToast({
       type: TOAST_TYPE.SUCCESS,
       title: t("toast.success"),

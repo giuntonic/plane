@@ -296,6 +296,12 @@ fora da `portal-cliente_proxy`), o usuário de serviço `pespo-hub` no Nextcloud
   (`BotTypeEnum.PESPO_ACERVO`, `external_source = "pespo_acervo_team"`, escondido de convidados por
   `team_only_comments`, sem `issue_activity`) e notificação no Hub para responsáveis e inscritos que são admin ou
   membro (o cliente que segue o item não recebe). Nextcloud fora do ar: para e tenta na próxima rodada.
+- **Registro no worker (correção de 10/12/2026):** `plane.bgtasks.acervo_task` não estava no `CELERY_IMPORTS`.
+  O módulo só era importado dentro do sinal de projeto novo, então o bgworker nunca registrava
+  `check_received_material` nem `create_project_folder`. O beat recebia "unregistered task" a cada 10 min e o
+  projeto novo ficava sem pasta. `tests/unit/settings/test_celery_imports.py` sobe um processo como o worker e
+  confere que toda tarefa do beat (e as chamadas por `.delay()` listadas lá) está registrada. **Tarefa nova num
+  módulo novo entra no `CELERY_IMPORTS`.**
 - **Tela.**
   - "Arquivos" nos botões do item (`issue-detail-widgets/acervo/action-button.tsx`): link para receber material,
     link de entrega (gera, copia e abre a seção) e "Abrir pasta no Arquivos". Para o cliente, "Enviar material",
@@ -1223,6 +1229,101 @@ original):
   Google Drive.
 
 ---
+
+## 1.10 — Ciclos e módulos ligados (2026-12-09)
+
+- **Regra:** módulo só existe dentro de um ciclo. O ciclo define o período; o módulo é uma parte do
+  trabalho dentro dele. Itens de trabalho continuam podendo ficar **soltos** (sem ciclo, sem módulo, só um
+  dos dois) — o sistema apenas sugere.
+- **Banco:** `Module.cycle` (FK, `null=True`, `SET_NULL`), migration `0153_module_cycle`. Nulo só nos
+  módulos antigos; **nada foi migrado nem criado automaticamente**.
+- **API (`ModuleWriteSerializer`):** exige `cycle_id` ao criar; em módulo antigo sem ciclo, editar nome,
+  descrição, datas, estado, líder ou membros devolve 400 `cycle_id` ("a primeira edição pede o ciclo");
+  reordenar (`sort_order`) e `view_props` passam. O ciclo tem que ser do mesmo projeto e não arquivado.
+  As datas do módulo ficam dentro das do ciclo (data local do fuso do ciclo) e, na criação, herdam as dele.
+  Se o ciclo mudar de datas, os módulos fora do período não são alterados (só a próxima edição reclama).
+- **Apagar ciclo:** os módulos dele ficam "sem ciclo" (o soft delete não dispara o `SET_NULL`, então a
+  view faz o `update`).
+- **Fim do ciclo:** `POST …/cycles/<id>/transfer-issues/` aceita `modules: [{module_id, action}]` com
+  `move` (vai para o próximo ciclo; datas fora do novo período passam a ser as do novo ciclo), `keep`
+  (fica como histórico) ou `complete` (vira concluído). Só afeta módulos abertos do próprio ciclo
+  (`utils/cycle_transfer_modules.py`). Na interface, o modal de transferência ganhou o segundo passo.
+- **Recursos do projeto:** `PATCH projects/<id>/` não deixa ligar `module_view` com `cycle_view`
+  desligado (400) e, ao desligar `cycle_view`, desliga `module_view` junto. Na interface há confirmação.
+- **Interface:** campo "Ciclo" obrigatório no formulário do módulo (com as datas limitadas ao ciclo);
+  "Ciclo: X" nos cartões e linhas; listas agrupadas por ciclo (módulos antigos em "Sem ciclo");
+  seção "Módulos" no painel lateral do ciclo, com "Adicionar módulo" já ligado a ele; sugestão
+  "Adicionar também ao ciclo X?" ao pôr um item num módulo (`helpers/module-cycle-suggestion.tsx`, chamada
+  em `changeModulesInIssue`).
+- **Testes:** `tests/contract/app/test_module_cycle_app.py`.
+- **Deploy:** `api` (migration) e `web`. Rollback da migration: `migrate db 0152` (só remove a coluna).
+- **Risco de upgrade:** médio. Toca `Module`, `ModuleWriteSerializer`, `TransferCycleIssueEndpoint`,
+  `ProjectViewSet.partial_update`, `modules-list-view.tsx` e `transfer-issues-modal.tsx`.
+
+---
+
+## 1.10 — Gantt: hierarquia, checklist com data, cores e "Seu trabalho" (2026-12-09)
+
+- **Hierarquia:** subitens aparecem logo abaixo do item-pai (recolhíveis; o que o usuário recolhe fica
+  guardado no navegador, chave `pespo-gantt-collapsed`). Item cujo pai não está na lista continua solto.
+  Lógica pura em `gantt-chart/hierarchy/rows.ts` (`buildGanttRows`); contexto em `hierarchy/context.tsx`.
+- **Checklist com data:** itens de checklist que têm `due_date` aparecem como losangos (só leitura) sob o
+  item. Linhas virtuais com id `cl:<id>` (`extraBlockData` em `IssuesTimeLineStore`); não entram na
+  seleção em massa, não arrastam e não têm setas. Dados vêm de
+  `GET /api/workspaces/<slug>/checklist-items/dated/?issue_ids=a,b` (até 500 itens por chamada;
+  respeita a visibilidade de projetos e convidados).
+- **Colorir por** (seletor no cabeçalho): estado (padrão), prioridade, projeto, responsável, ciclo, módulo,
+  etiqueta. Guardado no navegador por layout/visão (`pespo-gantt-color-by:<store>:<id>`), não no servidor.
+- **Visual:** linha vertical de "hoje"; preenchimento da barra pelo progresso (subitens do gantt + itens
+  de checklist com data; itens de checklist sem data não entram na conta); contorno vermelho em item
+  atrasado (data final passada e estado não concluído/cancelado).
+- **"Seu trabalho":** layout Gantt nas abas atribuídos/criados/inscritos (`profile_issues.gantt_chart`).
+  Sem projeto na rota, a permissão de editar e a atualização de datas vão pelo projeto de cada item.
+- **Reordenar** (arrastar na lateral) fica desligado quando há hierarquia visível.
+- **Não feito nesta versão:** setas de dependência e sombreado de feriados (precisam de endpoint/fonte de
+  dados novos).
+
+## 1.10 — Item de trabalho mais enxuto, estilo Trello (2026-12-09)
+
+- Linha de "chips" logo abaixo do título (`issue-detail/chips-row.tsx`, `IssueChipsRow`): estado, responsáveis,
+  prioridade, data de início, data de entrega e etiquetas. Aparece na página do item e no painel
+  lateral/modal (peek).
+- Esses seis campos saíram da coluna de propriedades (`issue-detail/sidebar.tsx` e
+  `peek-overview/properties.tsx`), que ficou com criado por, estimativa, módulo, ciclo, pai, recorrência,
+  tempo, próxima reunião e campos personalizados. Nenhuma função foi removida, só mudou de lugar.
+- Seções vazias (subitens, relações, links, anexos) já ficavam escondidas; os botões de adicionar continuam
+  na linha de ações do item.
+
+## 1.10 — Filtros com atalhos e lista hierárquica (2026-12-09)
+
+- **Atalhos de filtro** (`work-item-filters/filters-row.tsx`, prop `showShortcuts`, ligada nas raízes de projeto,
+  visão, ciclo e módulo): "Meus itens", "Atrasados" (data final entre 2000-01-01 e ontem + estados não
+  concluídos) e "Vencem esta semana" (hoje até +6 dias). São filtros comuns: aparecem como chips removíveis
+  na barra de filtros e podem ser salvos numa visão. "Limpar tudo" aparece quando há filtro ativo. Um atalho
+  só acende quando a condição dele está aplicada ("Atrasados" é reconhecido pelo início 2000-01-01; "Vencem
+  esta semana", por hoje → +6). Outro filtro no mesmo campo (responsável, vencimento) só o bloqueia.
+- **Chip de intervalo de datas** (`rich-filters/filter-value-input/date/range.tsx`, arquivo do upstream): lê
+  as datas com `getDate` (data local). Com `new Date("AAAA-MM-DD")` (meia-noite UTC), no Brasil o chip mostrava
+  um dia a menos que o filtro aplicado.
+- **Lista hierárquica** (`issue-layouts/list/hierarchy.ts`): subitem cujo pai está na mesma lista deixa de
+  aparecer solto e fica sob o pai (um nível aberto por padrão; o que o usuário abre/fecha fica guardado no
+  navegador, chave `pespo-list-expanded`). A opção "Mostrar sub-itens" continua valendo: desligada, o
+  servidor nem manda os filhos; ligada, eles aparecem sob o pai. Item lembrado como aberto busca os subitens
+  sozinho ao carregar (`block-root.tsx`), como o clique na seta faz; sem isso, com "Mostrar sub-itens"
+  desligado, a seta aparecia aberta sem nada embaixo.
+- **Não feito:** linhas leves de itens de checklist sob o pai na lista (exigiria buscar a checklist de cada
+  item; os itens com data já aparecem no gantt).
+
+## 1.10 — Calendário com mais detalhes (2026-12-09)
+
+- Cartão do `/calendar`: avatares dos responsáveis (somem ao passar o mouse, para dar lugar ao menu) e, no
+  modo **Detalhado**, uma segunda linha com estado, prioridade e quantidade de subitens. O modo
+  (Compacto por padrão / Detalhado) fica guardado no navegador (`pespo-calendar-detail`).
+- Itens de checklist com data aparecem no dia certo como linhas tracejadas (`checklist-item-row.tsx`),
+  abrem o item-pai. Usa o mesmo endpoint do gantt; só entram itens de checklist de itens que estão na
+  visão carregada.
+- **Não feito:** progresso da checklist (3/5) e ícone de reunião no cartão (não há esses dados no item da
+  lista; exigiria um endpoint de contagens).
 
 ## Integração com o Google Calendar — sincronização nos dois sentidos, reuniões e calendário (2026-09-24)
 

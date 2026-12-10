@@ -38,6 +38,7 @@ from plane.app.views import (
     IssueChecklistEndpoint,
     IssueChecklistDetailEndpoint,
     IssueChecklistItemConvertEndpoint,
+    WorkspaceDatedChecklistItemsEndpoint,
     IssueCopyStructureEndpoint,
     IssueConvertToChecklistEndpoint,
     ProjectCardExtrasEndpoint,
@@ -239,6 +240,12 @@ urlpatterns = [
         "workspaces/<str:slug>/projects/<uuid:project_id>/issues/<uuid:issue_id>/checklist-items/<uuid:pk>/convert/",
         IssueChecklistItemConvertEndpoint.as_view(),
         name="project-issue-checklist-item-convert",
+    ),
+    # Pespo 1.10: itens de checklist com data (gantt e calendário)
+    path(
+        "workspaces/<str:slug>/checklist-items/dated/",
+        WorkspaceDatedChecklistItemsEndpoint.as_view(),
+        name="workspace-dated-checklist-items",
     ),
     path(
         "workspaces/<str:slug>/projects/<uuid:project_id>/issues/<uuid:issue_id>/checklists/",

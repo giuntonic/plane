@@ -350,6 +350,9 @@ CELERY_IMPORTS = (
     "plane.bgtasks.meeting_recording_task",
     "plane.bgtasks.pespo_contract_task",
     "plane.bgtasks.pespo_client_notice_task",
+    # Sem esta linha o worker não registra as tarefas do Acervo: elas só eram importadas dentro de uma função
+    # (o sinal de projeto novo) e o beat recebia "unregistered task" a cada 10 min (1.8 até 10/12/2026).
+    "plane.bgtasks.acervo_task",
 )
 
 # Pespo: a conversão de vídeo da revisão roda numa fila só dela, num worker com uma tarefa por vez.

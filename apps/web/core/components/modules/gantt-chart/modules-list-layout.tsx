@@ -5,6 +5,7 @@
  */
 
 import { useTranslation } from "@plane/i18n";
+import { TOAST_TYPE, setToast } from "@plane/propel/toast";
 import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
 // PLane
@@ -15,6 +16,7 @@ import { GanttChartRoot, ModuleGanttSidebar } from "@/components/gantt-chart";
 import { TimeLineTypeContext } from "@/components/gantt-chart/contexts";
 import { ModuleGanttBlock } from "@/components/modules";
 // hooks
+import { getModuleUpdateErrorMessage } from "@/helpers/module-update-error";
 import { useModule } from "@/hooks/store/use-module";
 import { useModuleFilter } from "@/hooks/store/use-module-filter";
 import { useProject } from "@/hooks/store/use-project";
@@ -31,13 +33,18 @@ export const ModulesListGanttChartView = observer(function ModulesListGanttChart
   // derived values
   const filteredModuleIds = projectId ? getFilteredModuleIds(projectId.toString()) : undefined;
 
+  // Pespo: ao arrastar, a recusa do backend (ex.: módulo antigo sem ciclo) devolve a barra e explica o motivo
+  const showUpdateError = (error: unknown) => {
+    setToast({ type: TOAST_TYPE.ERROR, title: t("toast.error"), message: getModuleUpdateErrorMessage(error) });
+  };
+
   const handleModuleUpdate = async (module: IModule, data: IBlockUpdateData) => {
     if (!workspaceSlug || !module) return;
 
     const payload: any = { ...data };
     if (data.sort_order) payload.sort_order = data.sort_order.newSortOrder;
 
-    await updateModuleDetails(workspaceSlug.toString(), module.project_id, module.id, payload);
+    await updateModuleDetails(workspaceSlug.toString(), module.project_id, module.id, payload).catch(showUpdateError);
   };
 
   const updateBlockDates = async (blockUpdates: IBlockUpdateDependencyData[]) => {
@@ -50,7 +57,9 @@ export const ModulesListGanttChartView = observer(function ModulesListGanttChart
     if (blockUpdate.start_date) payload.start_date = blockUpdate.start_date;
     if (blockUpdate.target_date) payload.target_date = blockUpdate.target_date;
 
-    await updateModuleDetails(workspaceSlug.toString(), projectId.toString(), blockUpdate.id, payload);
+    await updateModuleDetails(workspaceSlug.toString(), projectId.toString(), blockUpdate.id, payload).catch(
+      showUpdateError
+    );
   };
 
   const isAllowed = currentProjectDetails?.member_role === 20 || currentProjectDetails?.member_role === 15;

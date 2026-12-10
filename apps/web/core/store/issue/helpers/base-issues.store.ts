@@ -34,6 +34,7 @@ import { convertToISODateString } from "@plane/utils";
 import { CycleService } from "@/services/cycle.service";
 import { IssueArchiveService, IssueService } from "@/services/issue";
 import { ModuleService } from "@/services/module.service";
+import { suggestCycleForModule } from "@/helpers/module-cycle-suggestion";
 //
 import type { IIssueRootStore } from "../root.store";
 import {
@@ -1123,6 +1124,21 @@ export abstract class BaseIssuesStore implements IBaseIssuesStore {
 
       if (addModuleIds.includes(this.moduleId || "") || removeModuleIds.includes(this.moduleId || "")) {
         this.fetchParentStats(workspaceSlug, projectId);
+      }
+
+      // Pespo 1.10: o módulo pertence a um ciclo; sugere (sem obrigar) levar o item para o mesmo ciclo
+      const { module: moduleStore, cycle: cycleStore } = this.rootIssueStore.rootStore;
+      const moduleWithCycle = addModuleIds.map((id) => moduleStore.getModuleById(id)).find((m) => m?.cycle_id);
+      if (moduleWithCycle?.cycle_id) {
+        const issueCycleId = this.rootIssueStore.issues.getIssueById(issueId)?.cycle_id;
+        suggestCycleForModule({
+          moduleCycleId: moduleWithCycle.cycle_id,
+          moduleCycleName: cycleStore.getCycleNameById(moduleWithCycle.cycle_id),
+          issueCycleId,
+          issueCycleName: issueCycleId ? cycleStore.getCycleNameById(issueCycleId) : undefined,
+          addIssueToCycle: () =>
+            this.addCycleToIssue(workspaceSlug, projectId, moduleWithCycle.cycle_id as string, issueId),
+        });
       }
     } catch (error) {
       // revert the issue back to its original module ids

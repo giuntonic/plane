@@ -107,3 +107,16 @@ export type TIssueRecurrencePayload = {
   weekdays: number[];
   end_date: string | null;
 };
+
+/** …/workspaces/<slug>/checklist-items/dated/: a checklist line that has a due date (gantt and calendar). */
+export type TDatedChecklistItem = {
+  id: string;
+  issue: string;
+  project: string;
+  parent: string | null;
+  name: string;
+  is_completed: boolean;
+  assignee: string | null;
+  due_date: string;
+  start_date: string;
+};

@@ -45,6 +45,7 @@ type ChartViewRootProps = {
   quickAdd?: React.ReactNode | undefined;
   showToday: boolean;
   isEpic?: boolean;
+  headerExtra?: React.ReactNode;
 };
 
 const timelineViewHelpers = {
@@ -77,6 +78,7 @@ export const ChartViewRoot = observer(function ChartViewRoot(props: ChartViewRoo
     showToday,
     updateBlockDates,
     isEpic = false,
+    headerExtra,
   } = props;
   // states
   const [itemsContainerWidth, setItemsContainerWidth] = useState(0);
@@ -152,6 +154,7 @@ export const ChartViewRoot = observer(function ChartViewRoot(props: ChartViewRoo
     setItemsContainerWidth(width + scrollContainer?.scrollLeft);
   };
 
+  // oxlint-disable-next-line unicorn/consistent-function-scoping
   const updateCurrentLeftScrollPosition = (width: number) => {
     const scrollContainer = document.querySelector("#gantt-container") as HTMLDivElement;
     if (!scrollContainer) return;
@@ -193,6 +196,7 @@ export const ChartViewRoot = observer(function ChartViewRoot(props: ChartViewRoo
         handleToday={handleToday}
         loaderTitle={loaderTitle}
         showToday={showToday}
+        headerExtra={headerExtra}
       />
       <GanttChartMainContent
         blockIds={blockIds}
