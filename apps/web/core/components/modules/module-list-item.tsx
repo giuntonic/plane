@@ -16,6 +16,7 @@ import { CircularProgressIndicator } from "@plane/ui";
 import { generateQueryParams } from "@plane/utils";
 import { ListItem } from "@/components/core/list";
 import { ModuleListItemAction, ModuleQuickActions } from "@/components/modules";
+import { ModuleCycleBadge } from "./module-cycle-badge";
 // helpers
 // hooks
 import { useModule } from "@/hooks/store/use-module";
@@ -91,12 +92,15 @@ export const ModuleListItem = observer(function ModuleListItem(props: Props) {
         </CircularProgressIndicator>
       }
       appendTitleElement={
-        <button
-          onClick={openModuleOverview}
-          className={`z-[5] flex-shrink-0 ${isMobile ? "flex" : "hidden group-hover:flex"}`}
-        >
-          <Info className="h-4 w-4 text-placeholder" />
-        </button>
+        <>
+          <ModuleCycleBadge cycleId={moduleDetails.cycle_id} className="max-w-40" />
+          <button
+            onClick={openModuleOverview}
+            className={`z-[5] flex-shrink-0 ${isMobile ? "flex" : "hidden group-hover:flex"}`}
+          >
+            <Info className="h-4 w-4 text-placeholder" />
+          </button>
+        </>
       }
       actionableItems={<ModuleListItemAction moduleId={moduleId} moduleDetails={moduleDetails} parentRef={parentRef} />}
       quickActionElement={

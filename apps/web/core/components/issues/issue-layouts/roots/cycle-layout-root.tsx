@@ -111,7 +111,7 @@ export const CycleLayoutRoot = observer(function CycleLayoutRoot() {
                   disabled={!isEmpty(cycleDetails?.progress_snapshot)}
                 />
               )}
-              {cycleWorkItemsFilter && <WorkItemFiltersRow filter={cycleWorkItemsFilter} />}
+              {cycleWorkItemsFilter && <WorkItemFiltersRow filter={cycleWorkItemsFilter} showShortcuts />}
               <div className="h-full w-full overflow-auto">
                 <CycleIssueLayout activeLayout={activeLayout} cycleId={cycleId} isCompletedCycle={isCompletedCycle} />
               </div>

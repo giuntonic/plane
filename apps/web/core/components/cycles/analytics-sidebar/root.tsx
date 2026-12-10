@@ -8,11 +8,13 @@ import React from "react";
 import { observer } from "mobx-react";
 // plane imports
 import { Loader } from "@plane/ui";
+import { useProject } from "@/hooks/store/use-project";
 // local imports
 import useCyclesDetails from "../active-cycle/use-cycles-details";
 import { CycleAnalyticsProgress } from "./issue-progress";
 import { CycleSidebarDetails } from "./sidebar-details";
 import { CycleSidebarHeader } from "./sidebar-header";
+import { CycleSidebarModules } from "./sidebar-modules";
 
 type Props = {
   handleClose: () => void;
@@ -26,6 +28,8 @@ export const CycleDetailsSidebar = observer(function CycleDetailsSidebar(props: 
   const { handleClose, isArchived, projectId, workspaceSlug, cycleId } = props;
 
   // store hooks
+  const { getProjectById } = useProject();
+  const currentProject = getProjectById(projectId);
   const { cycle: cycleDetails } = useCyclesDetails({
     workspaceSlug,
     projectId,
@@ -59,6 +63,14 @@ export const CycleDetailsSidebar = observer(function CycleDetailsSidebar(props: 
         />
         <CycleSidebarDetails projectId={projectId} cycleDetails={cycleDetails} />
       </div>
+      {currentProject?.module_view && (
+        <CycleSidebarModules
+          workspaceSlug={workspaceSlug}
+          projectId={projectId}
+          cycleId={cycleId}
+          isArchived={isArchived}
+        />
+      )}
 
       {workspaceSlug && projectId && cycleDetails?.id && (
         <CycleAnalyticsProgress workspaceSlug={workspaceSlug} projectId={projectId} cycleId={cycleDetails?.id} />

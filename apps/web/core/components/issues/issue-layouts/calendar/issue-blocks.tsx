@@ -12,6 +12,8 @@ import { renderFormattedPayloadDate } from "@plane/utils";
 // helpers
 import { useIssuesStore } from "@/hooks/use-issue-layout-store";
 import type { TRenderQuickActions } from "../list/list-view-types";
+import { CalendarChecklistItemRow } from "./checklist-item-row";
+import { useCalendarDetail } from "./detail-context";
 import { CalendarIssueBlockRoot } from "./issue-block-root";
 import { CalendarQuickAddIssueActions } from "./quick-add-issue-actions";
 // types
@@ -56,6 +58,7 @@ export const CalendarIssueBlocks = observer(function CalendarIssueBlocks(props: 
   const {
     issues: { getGroupIssueCount, getPaginationData, getIssueLoader },
   } = useIssuesStore();
+  const { datedItemsByDate } = useCalendarDetail();
 
   if (!formattedDatePayload) return null;
 
@@ -79,6 +82,12 @@ export const CalendarIssueBlocks = observer(function CalendarIssueBlocks(props: 
             canEditProperties={canEditProperties}
             isEpic={isEpic}
           />
+        </div>
+      ))}
+
+      {(datedItemsByDate[formattedDatePayload] ?? []).map((item) => (
+        <div key={item.id} className="relative p-1 px-2">
+          <CalendarChecklistItemRow item={item} isEpic={isEpic} />
         </div>
       ))}
 

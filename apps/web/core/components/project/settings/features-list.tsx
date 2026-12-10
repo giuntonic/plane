@@ -4,13 +4,15 @@
  * See the LICENSE file for details.
  */
 
+import { useState } from "react";
 import { Shapes } from "lucide-react";
 import { observer } from "mobx-react";
 // plane imports
 import { i18nInstance, useTranslation } from "@plane/i18n";
-import { setPromiseToast } from "@plane/propel/toast";
+import { TOAST_TYPE, setPromiseToast, setToast } from "@plane/propel/toast";
 import { Tooltip } from "@plane/propel/tooltip";
 import type { IProject } from "@plane/types";
+import { AlertModalCore } from "@plane/ui";
 import { CycleIcon, IntakeIcon, ModuleIcon, PageIcon, ViewsIcon } from "@plane/propel/icons";
 // components
 import { SettingsBoxedControlItem } from "@/components/settings/boxed-control-item";
@@ -115,15 +117,18 @@ export const ProjectFeaturesList = observer(function ProjectFeaturesList(props: 
   // store hooks
   const { t } = useTranslation();
   const { getProjectById, updateProject } = useProject();
+  // Pespo 1.10: desligar Ciclos desliga Módulos, então pedimos confirmação
+  const [isCyclesOffConfirmOpen, setIsCyclesOffConfirmOpen] = useState(false);
   // derived values
   const currentProjectDetails = getProjectById(projectId);
 
-  const handleSubmit = (_featureKey: string, featureProperty: string) => {
+  const applyFeatureChange = (featureProperty: string, extra: Partial<IProject> = {}) => {
     if (!workspaceSlug || !projectId || !currentProjectDetails) return;
 
     // making the request to update the project feature
     const settingsPayload = {
       [featureProperty]: !currentProjectDetails?.[featureProperty as keyof IProject],
+      ...extra,
     };
     const updateProjectPromise = updateProject(workspaceSlug, projectId, settingsPayload);
 
@@ -141,6 +146,24 @@ export const ProjectFeaturesList = observer(function ProjectFeaturesList(props: 
     void updateProjectPromise.then(() => {
       return undefined;
     });
+  };
+
+  const handleSubmit = (_featureKey: string, featureProperty: string) => {
+    if (!currentProjectDetails) return;
+    // Módulos só existem dentro de ciclos
+    if (featureProperty === "module_view" && !currentProjectDetails.module_view && !currentProjectDetails.cycle_view) {
+      setToast({
+        type: TOAST_TYPE.INFO,
+        title: t("ui.modules_need_cycles_title"),
+        message: t("ui.modules_need_cycles_message"),
+      });
+      return;
+    }
+    if (featureProperty === "cycle_view" && currentProjectDetails.cycle_view && currentProjectDetails.module_view) {
+      setIsCyclesOffConfirmOpen(true);
+      return;
+    }
+    applyFeatureChange(featureProperty);
   };
 
   return (
@@ -180,6 +203,18 @@ export const ProjectFeaturesList = observer(function ProjectFeaturesList(props: 
           ))}
         </div>
       </div>
+      <AlertModalCore
+        isOpen={isCyclesOffConfirmOpen}
+        handleClose={() => setIsCyclesOffConfirmOpen(false)}
+        handleSubmit={async () => {
+          applyFeatureChange("cycle_view", { module_view: false });
+          setIsCyclesOffConfirmOpen(false);
+        }}
+        isSubmitting={false}
+        title={t("ui.turn_off_cycles_title")}
+        content={t("ui.turn_off_cycles_message")}
+        primaryButtonText={{ loading: t("ui.turn_off"), default: t("ui.turn_off") }}
+      />
     </>
   );
 });

@@ -33,8 +33,10 @@ import { DateRangeDropdown } from "@/components/dropdowns/date-range";
 import { ButtonAvatars } from "@/components/dropdowns/member/avatar";
 import { ModuleQuickActions } from "@/components/modules";
 import { ModuleStatusDropdown } from "@/components/modules/module-status-dropdown";
+import { ModuleCycleBadge } from "./module-cycle-badge";
 // hooks
 import { useMember } from "@/hooks/store/use-member";
+import { getModuleUpdateErrorMessage } from "@/helpers/module-update-error";
 import { useModule } from "@/hooks/store/use-module";
 import { useUserPermissions } from "@/hooks/store/user";
 import { useAppRouter } from "@/hooks/use-app-router";
@@ -138,7 +140,7 @@ export const ModuleCardItem = observer(function ModuleCardItem(props: Props) {
         setToast({
           type: TOAST_TYPE.ERROR,
           title: t("toast.error"),
-          message: err?.detail ?? t("ui.module_update_failed"),
+          message: getModuleUpdateErrorMessage(err),
         });
       });
   };
@@ -208,6 +210,7 @@ export const ModuleCardItem = observer(function ModuleCardItem(props: Props) {
                 </button>
               </div>
             </div>
+            <ModuleCycleBadge cycleId={moduleDetails.cycle_id} className="mt-1" />
           </div>
           <div className="flex flex-col gap-3">
             <div className="flex items-center justify-between">

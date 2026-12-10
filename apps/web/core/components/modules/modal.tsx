@@ -18,6 +18,7 @@ import { EntityTemplateSelect } from "@/components/entity-templates/template-sel
 import { useEntityTemplateForCreate } from "@/components/entity-templates/use-template-for-create";
 import { ModuleForm } from "@/components/modules";
 // hooks
+import { getModuleUpdateErrorMessage } from "@/helpers/module-update-error";
 import { useIssues } from "@/hooks/store/use-issues";
 import { useModule } from "@/hooks/store/use-module";
 import { useProject } from "@/hooks/store/use-project";
@@ -30,6 +31,8 @@ type Props = {
   data?: IModule;
   workspaceSlug: string;
   projectId: string;
+  /** Pespo 1.10: ciclo já escolhido ao criar a partir de um ciclo. */
+  defaultCycleId?: string;
 };
 
 const defaultValues: Partial<IModule> = {
@@ -42,7 +45,7 @@ const defaultValues: Partial<IModule> = {
 
 export const CreateUpdateModuleModal = observer(function CreateUpdateModuleModal(props: Props) {
   const { t } = useTranslation();
-  const { isOpen, onClose, data, workspaceSlug, projectId } = props;
+  const { isOpen, onClose, data, workspaceSlug, projectId, defaultCycleId } = props;
   // states
   const [activeProject, setActiveProject] = useState<string | null>(null);
   // store hooks
@@ -110,7 +113,7 @@ export const CreateUpdateModuleModal = observer(function CreateUpdateModuleModal
         setToast({
           type: TOAST_TYPE.ERROR,
           title: t("toast.error"),
-          message: err?.detail ?? err?.error ?? t("ui.module_update_failed"),
+          message: getModuleUpdateErrorMessage(err),
         });
       });
   };
@@ -159,6 +162,7 @@ export const CreateUpdateModuleModal = observer(function CreateUpdateModuleModal
         projectId={activeProject ?? ""}
         setActiveProject={setActiveProject}
         data={data}
+        defaultCycleId={defaultCycleId}
         isMobile={isMobile}
         templatePrefill={template.prefill}
         templateSlot={

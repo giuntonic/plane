@@ -96,6 +96,8 @@ export interface ICycleIssues extends IBaseIssuesStore {
     cycleId: string,
     payload: {
       new_cycle_id: string;
+      /** Pespo 1.10: o que fazer com cada módulo aberto do ciclo que termina. */
+      modules?: { module_id: string; action: "move" | "keep" | "complete" }[];
     }
   ) => Promise<TIssue>;
 }
@@ -308,6 +310,8 @@ export class CycleIssues extends BaseIssuesStore implements ICycleIssues {
     cycleId: string,
     payload: {
       new_cycle_id: string;
+      /** Pespo 1.10: o que fazer com cada módulo aberto do ciclo que termina. */
+      modules?: { module_id: string; action: "move" | "keep" | "complete" }[];
     }
   ) => {
     // call API call to transfer issues
