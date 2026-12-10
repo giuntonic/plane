@@ -114,13 +114,54 @@ conteúdo), e o novo `/root/homolog-smoke/fluxo_convites.py` passou nos 17 passo
 HTTP, com código e senha. Na imagem anterior, o mesmo roteiro acusa o cadastro indevido. O Google foi testado só na suíte.
 As telas não foram conferidas no navegador.
 
-## D. Lote 2: api junto com web, space, live ou editor (rebuild dessas imagens e teste de tela)
+## D. Resto do lote 2: api, live, web e space (branch `claude/seguranca-upstream-lote2`, 10/12)
 
-WEB-10027 `3c5e52fd96` (POST legado de file-asset; api, space e packages), WEB-10009 `0563730b94` (acesso à página
-em cada socket do live), SECU-2 `60d7b8455a` (autenticação dos endpoints HTTP do live e das imagens do PDF), WEB-10191
-`5071f2cad7` (ids do PDF no live), INFRA-1222 `bdb24bcc08`, INFRA-1223 `d375d6da6e`, INFRA-1243 `143f247182`,
-WEB-10190 `cfd3dc1ea1` (editor), WEB-10169 `d01950a222` (código de login com 8 dígitos: o campo do web e do space
-precisa aceitar). Os convites já saíram daqui: ver a seção C.
+Treze commits por `git cherry-pick -x`, com as quatro correções que chegaram depois da triagem (seção G).
+
+| Correção   | Upstream     | O que fecha                                                                                                        |
+| ---------- | ------------ | ------------------------------------------------------------------------------------------------------------------ |
+| WEB-10009  | `0563730b94` | O servidor de edição ao vivo confere o acesso à página em **cada** conexão                                         |
+| SECU-2     | `60d7b8455a` | `/convert-document/` e `/pdf-export/` do live exigem chave ou sessão; imagem externa do PDF só de endereço público |
+| WEB-10191  | `5071f2cad7` | Ids do PDF precisam ser UUID                                                                                       |
+| WEB-10027  | `3c5e52fd96` | A rota antiga de anexos recusa POST; o id do anexo perde a query string                                            |
+| INFRA-1222 | `bdb24bcc08` | O editor só manda para a API ids de anexo que são UUID                                                             |
+| INFRA-1243 | `143f247182` | HTML colado no editor é lido num documento inerte                                                                  |
+| INFRA-1223 | `d375d6da6e` | Link do editor abre pelo próprio link clicado, sempre com `noopener`                                               |
+| WEB-10190  | `cfd3dc1ea1` | Cor gravada no texto só vira estilo se for uma cor                                                                 |
+| WEB-10169  | `d01950a222` | Código de login passa de 6 para 8 dígitos                                                                          |
+| WEB-10556  | `fd227964cd` | Dono de ciclo na API v1 precisa ser membro ativo do projeto                                                        |
+| INFRA-1537 | `cb8d8935f6` | A API do god-mode só aceita sessão criada pelo login do god-mode                                                   |
+| WEB-10558  | `7c8be2b084` | Item da entrada não sai da triagem por `state`/`parent` crus                                                       |
+| WEB-10559  | `d1af232b10` | Relatórios do upstream seguem a regra do convidado restrito                                                        |
+
+O roteiro que confere a edição ao vivo de ponta a ponta, com WebSocket de verdade, é o
+`/root/homolog-smoke/fluxo_live.sh`.
+
+**Ajustes do Hub:**
+
+- Dois `fix(pespo)` em `apps/live/src/lib/auth.ts`, porque a WEB-10009 foi escrita para o Hocuspocus 3 e o fork usa o
+  2.15. (1) As configurações da conexão chegam em `connection`, não em `connectionConfig`. (2) O projeto da página volta
+  no **retorno** do hook: com uma extensão que tenha `onConnect` (o logger tem), o Hocuspocus 2 troca o objeto de
+  contexto por uma cópia durante a espera pela api, e o que se grava nele depois some. Sem os dois, nenhuma página abria.
+  O segundo só apareceu na homologação; o `auth-hocuspocus.integration.test.ts` agora o cobre com um servidor real.
+- O import do editor no live continua `@plane/editor` (o upstream passou para `@plane/editor/server`).
+- Os testes de `packages/editor` e `packages/services` não rodam no fork (sem vitest nem biblioteca de DOM). O de ids
+  de anexo foi para `packages/utils` e o de cores para `apps/live`; os de link e de colar ficaram de fora.
+- Conflitos resolvidos a favor do Hub: o campo do código no space (só mudou o exemplo) e os idiomas `bg` e `nl`.
+
+**Ordem do deploy:** api e workers **antes** do live, depois web e space. O live novo pergunta à api se a pessoa pode
+abrir a página e recusa a conexão se ela não souber responder; e só aceita converter documento com a chave que o worker
+novo envia (`LIVE_SERVER_SECRET_KEY`, já configurada nos dois). Sem migration e sem variável nova. Admin não muda de
+imagem, mas quem estiver no god-mode precisa entrar de novo.
+
+**Conferido na homologação:** api nova com live antigo funciona igual a antes (o intervalo do deploy); `fluxo_live.sh`
+antes e depois; `fluxo_convites.py` 17/17 com o código de 8 dígitos; `smoke_homolog.py` sem diferença e
+`smoke_conteudo.py` só com o relatório do convidado restrito (WEB-10559); na tela, escrever, colorir, link, imagem e cor
+de célula. Lá a duplicação de imagem copiada falha, e falharia sem o lote: a api copia o arquivo pelo endereço público,
+que na homologação passa pelo Cloudflare Access.
+
+**Pendência achada no caminho (do upstream, já na produção):** `page_version_task.py` lê `page.description`, campo que
+virou `description_json`. O erro é só registrado no log, e nenhuma versão de página é gravada: o histórico fica vazio.
 
 ## E. Dependências (por último, com build)
 
@@ -138,9 +179,8 @@ recurso sem relação com segurança.
 
 ## G. Chegaram ao upstream depois desta triagem (10/12, até 13h48)
 
-Só api, ainda não portados: WEB-10559 `d1af232b10` (regra do convidado restrito nos relatórios), WEB-10558
-`7c8be2b084` (item da entrada continua na triagem), INFRA-1537 `cb8d8935f6` (API de admin só aceita sessão do
-god-mode) e WEB-10556 `fd227964cd` (dono de ciclo na v1 precisa ser do projeto). O WEB-9570 entrou com os convites.
+Portadas com o resto do lote 2 (seção D): WEB-10559, WEB-10558, INFRA-1537 e WEB-10556. O WEB-9570 entrou com os
+convites. Nova busca no upstream em 10/12 à tarde: nada novo.
 
 ## Pontos de atenção do Hub
 
@@ -148,5 +188,7 @@ god-mode) e WEB-10556 `fd227964cd` (dono de ciclo na v1 precisa ser do projeto).
 - E-mails escondidos de convidados (`4cc356b2d8`, `7f8aa4fb9d`): conferir as telas que o cliente vê (responsáveis,
   aprovação, mês do cliente).
 - Estilos inline (`4d2b52b6df`): a allowlist do `content_validator.py` tem os nós Pespo (Clapshot, Google Drive).
-- Código de 8 dígitos (`d01950a222`): muda o login de todo mundo; entra junto com o web e o space.
+- Código de 8 dígitos (`d01950a222`): muda o login de todo mundo. Só o exemplo do campo mudou; o campo nunca limitou o
+  tamanho. O código de **troca de e-mail** continua com 6 dígitos.
+- Edição ao vivo: ao mexer no live ou na permissão de páginas, rodar o `fluxo_live.sh` na homologação.
 - Módulo exige ciclo (1.10): testes do upstream que criam módulo sem ciclo precisam de um ciclo.
