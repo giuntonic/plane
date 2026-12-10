@@ -4,8 +4,11 @@
  * See the LICENSE file for details.
  */
 
+// oxlint-disable no-shadow -- upstream: o Chevron recebe className/props com os mesmos nomes das props do Calendar
+
 import * as React from "react";
 import { DayPicker } from "react-day-picker";
+import { getDateFnsLocale } from "@plane/utils";
 import { ChevronLeftIcon } from "../icons/arrows/chevron-left";
 
 import { cn } from "../utils";
@@ -19,6 +22,8 @@ export function Calendar({ className, showOutsideDays = true, ...props }: Calend
 
   return (
     <DayPicker
+      // Pespo: sem o locale, o cabeçalho ("December 2026") e os dias da semana saíam em inglês.
+      locale={getDateFnsLocale()}
       showOutsideDays={showOutsideDays}
       className={cn("p-3", className)}
       weekStartsOn={props.weekStartsOn}
