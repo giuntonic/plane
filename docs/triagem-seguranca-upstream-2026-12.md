@@ -113,7 +113,7 @@ MinIO por instalação; já usamos usuário IAM próprio), `2f625fc743` (migrati
 (aviso no admin), `8d650dd0f7` (CI), `23dcfbff5e`, os de imagem do MinIO e do modo sem internet, e os de bug ou
 recurso sem relação com segurança.
 
-## G. Chegaram ao upstream depois desta triagem (10/12, à noite)
+## G. Chegaram ao upstream depois desta triagem (10/12, até 13h48)
 
 Só api, ainda não portados: WEB-10559 `d1af232b10` (regra do convidado restrito nos relatórios), WEB-10558
 `7c8be2b084` (item da entrada continua na triagem), INFRA-1537 `cb8d8935f6` (API de admin só aceita sessão do
