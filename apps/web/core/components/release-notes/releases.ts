@@ -31,7 +31,10 @@ export const PESPO_RELEASES: TPespoRelease[] = [
       "No kanban, no calendário e no gantt das Visualizações, cada item mostra de qual projeto é.",
       '"Seu trabalho": dá para arrastar o cartão entre os grupos de estado.',
     ],
-    fixes: ["Arquivar um item pela planilha das Visualizações funciona (antes não acontecia nada)."],
+    fixes: [
+      "Calendário: arrastar um item para outro dia muda a data mesmo depois de a prévia do item abrir (antes o item voltava para o lugar).",
+      "Arquivar um item pela planilha das Visualizações funciona (antes não acontecia nada).",
+    ],
   },
   {
     version: "1.10",

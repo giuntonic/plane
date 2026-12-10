@@ -1290,7 +1290,10 @@ só tinham a planilha. Agora também abrem como kanban, calendário e gantt, com
   resposta é a mesma de antes. Sem migração.
 - **Quem busca os itens:** cada formato busca os seus ao abrir; `all-issue-layout-root.tsx` só busca os da planilha, depois
   de carregar os filtros.
-- **Projeto no cartão** (`issue-project-tag.tsx`): logo e nome no kanban, só o logo no calendário e no gantt.
+- **Projeto no cartão** (`issue-project-tag.tsx`): logo e nome no kanban (menos quando a coluna já é o projeto), só o logo no calendário e no gantt.
+- **Arrastar no calendário** (`calendar/issue-block.tsx`), em todos os calendários de itens: a prévia que abre ao parar
+  o mouse no cartão desligava o ponteiro do resto da página, e nenhum dia recebia o cartão solto. Defeito do upstream
+  (#8121). Agora a prévia fecha quando o arrasto começa.
 - **Efeitos fora da tela:** "Seu trabalho" também passa a aceitar arrastar entre grupos de estado. Arquivar pela planilha
   do espaço, que não fazia nada, funciona (`archiveIssue` em `useGlobalIssueActions`).
 - **Não feito:** criar item de dentro do kanban, do calendário ou do gantt (não há projeto na rota; use "Novo item").
