@@ -247,8 +247,12 @@ def grant_access(client, emails, actor):
     for email in emails:
         PespoClientLogin.objects.get_or_create(workspace_id=client.workspace_id, client=client, email=email)
         user = User.objects.filter(email__iexact=email, is_active=True).first()
-        if user is not None:
-            workspace_member = WorkspaceMember.objects.filter(workspace_id=client.workspace_id, member=user).first()
+        workspace_member = (
+            WorkspaceMember.objects.filter(workspace_id=client.workspace_id, member=user).first() if user else None
+        )
+        # Quem se cadastrou com senha não provou que o e-mail é dele: se nunca esteve neste espaço de trabalho, fica
+        # como convidado e entra no primeiro login por código ou Google, como quem ainda não tem conta.
+        if user is not None and (user.is_email_verified or workspace_member is not None):
             if workspace_member is None:
                 WorkspaceMember.objects.create(
                     workspace_id=client.workspace_id, member=user, role=GUEST, created_by=actor

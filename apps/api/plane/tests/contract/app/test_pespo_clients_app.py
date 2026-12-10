@@ -50,7 +50,7 @@ def _payload(**overrides):
 
 @pytest.fixture
 def existing_client_user(db):
-    return User.objects.create(email="ana@acme.com", username="ana_acme", first_name="Ana")
+    return User.objects.create(email="ana@acme.com", username="ana_acme", first_name="Ana", is_email_verified=True)
 
 
 @pytest.mark.contract
