@@ -8,6 +8,7 @@ created_by is the authenticated caller and created_at the request time; values i
 the request body are ignored on create, and created_by does not change on update.
 """
 
+import json
 from datetime import timedelta
 from unittest import mock
 from uuid import uuid4
@@ -150,15 +151,9 @@ class TestIssuePatchAuditFields:
         issue.refresh_from_db()
         assert issue.created_by_id == admin_user.id
         assert issue.name == "Edited by member"
-        # Pespo: o upstream também confere que o campo ignorado não vai para
-        # issue_activity/model_activity, mas isso depende do helper
-        # `writable_data` do INFRA-1118 (a00293ec55), que o fork ainda não tem.
-        # Sem ele, `created_by` segue no payload; o mapa de atividades não tem
-        # essa chave, então nada é registrado. Ao portar o INFRA-1118, volte as
-        # duas asserções do upstream:
-        #   assert "created_by" not in json.loads(issue_activity.delay.call_args.kwargs["requested_data"])
-        #   assert "created_by" not in model_activity.delay.call_args.kwargs["requested_data"]
-        assert issue_activity.delay.called
+        # The ignored field is not reported as a change.
+        assert "created_by" not in json.loads(issue_activity.delay.call_args.kwargs["requested_data"])
+        assert "created_by" not in model_activity.delay.call_args.kwargs["requested_data"]
         assert model_activity.delay.call_args.kwargs["requested_data"]["name"] == "Edited by member"
 
 
