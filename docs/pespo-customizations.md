@@ -1271,6 +1271,32 @@ original):
 
 ---
 
+## 1.11 — Visualizações do espaço com kanban, calendário e gantt (2026-12-10)
+
+As Visualizações do espaço de trabalho (`/<espaço>/workspace-views/…`: Todos, Atribuídos, Criados, Inscritos e as salvas)
+só tinham a planilha. Agora também abrem como kanban, calendário e gantt, com itens de todos os projetos.
+
+- **Escolha do formato:** no topo da tela (`workspace-views/header.tsx`) e ao criar ou editar uma visão
+  (`workspace/views/form.tsx`). Visão padrão guarda o formato no navegador; visão salva guarda no servidor, para todos.
+  Visão trancada não mostra o seletor.
+- **Kanban:** agrupa por grupo de estado (padrão), projeto, prioridade ou responsável. Estado, etiqueta, ciclo e módulo
+  são de cada projeto, então não viram coluna; subgrupos e ordem manual também ficam de fora. As regras estão em
+  `getWorkspaceViewDisplayFilters` (`packages/utils/src/work-item/workspace-view.ts`).
+- **Arrastar no kanban** (`use-group-dragndrop.ts`): soltar num grupo de estado grava o estado do projeto do item
+  (`getStateIdForGroup`: o padrão, se for do grupo, ou o primeiro do grupo). A ordem do item no projeto dele não muda.
+  Soltar num responsável que não é membro do projeto é recusado com aviso: a api descartaria a pessoa em silêncio.
+- **Api** (`WorkspaceViewIssuesViewSet.list`): com `group_by`, pagina por coluna, como o perfil. Sem `group_by`, a
+  resposta é a mesma de antes. Sem migração.
+- **Quem busca os itens:** cada formato busca os seus ao abrir; `all-issue-layout-root.tsx` só busca os da planilha, depois
+  de carregar os filtros.
+- **Projeto no cartão** (`issue-project-tag.tsx`): logo e nome no kanban, só o logo no calendário e no gantt.
+- **Efeitos fora da tela:** "Seu trabalho" também passa a aceitar arrastar entre grupos de estado. Arquivar pela planilha
+  do espaço, que não fazia nada, funciona (`archiveIssue` em `useGlobalIssueActions`).
+- **Não feito:** criar item de dentro do kanban, do calendário ou do gantt (não há projeto na rota; use "Novo item").
+- **Testes:** `test_workspace_view_grouping_app.py` (api) e `workspace-view.test.ts` (regras).
+- **Risco de upgrade:** médio. O upstream tem layouts próprios nessa tela na edição paga; se chegarem à comunidade,
+  ficar com os dele e reaplicar só as regras de arrastar.
+
 ## 1.10 — Ciclos e módulos ligados (2026-12-09)
 
 - **Regra:** módulo só existe dentro de um ciclo. O ciclo define o período; o módulo é uma parte do
