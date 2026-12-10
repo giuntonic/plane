@@ -1277,6 +1277,41 @@ original):
 - **Não feito nesta versão:** setas de dependência e sombreado de feriados (precisam de endpoint/fonte de
   dados novos).
 
+## 1.10 — Item de trabalho mais enxuto, estilo Trello (2026-12-09)
+
+- Linha de "chips" logo abaixo do título (`issue-detail/chips-row.tsx`, `IssueChipsRow`): estado, responsáveis,
+  prioridade, data de início, data de entrega e etiquetas. Aparece na página do item e no painel
+  lateral/modal (peek).
+- Esses seis campos saíram da coluna de propriedades (`issue-detail/sidebar.tsx` e
+  `peek-overview/properties.tsx`), que ficou com criado por, estimativa, módulo, ciclo, pai, recorrência,
+  tempo, próxima reunião e campos personalizados. Nenhuma função foi removida, só mudou de lugar.
+- Seções vazias (subitens, relações, links, anexos) já ficavam escondidas; os botões de adicionar continuam
+  na linha de ações do item.
+
+## 1.10 — Filtros com atalhos e lista hierárquica (2026-12-09)
+
+- **Atalhos de filtro** (`work-item-filters/filters-row.tsx`, prop `showShortcuts`, ligada nas raízes de projeto,
+  visão, ciclo e módulo): "Meus itens", "Atrasados" (data final entre 2000-01-01 e ontem + estados não
+  concluídos) e "Vencem esta semana" (hoje até +6 dias). São filtros comuns: aparecem como chips removíveis
+  na barra de filtros e podem ser salvos numa visão. "Limpar tudo" aparece quando há filtro ativo.
+- **Lista hierárquica** (`issue-layouts/list/hierarchy.ts`): subitem cujo pai está na mesma lista deixa de
+  aparecer solto e fica sob o pai (um nível aberto por padrão; o que o usuário abre/fecha fica guardado no
+  navegador, chave `pespo-list-expanded`). A opção "Mostrar sub-itens" continua valendo: desligada, o
+  servidor nem manda os filhos; ligada, eles aparecem sob o pai.
+- **Não feito:** linhas leves de itens de checklist sob o pai na lista (exigiria buscar a checklist de cada
+  item; os itens com data já aparecem no gantt).
+
+## 1.10 — Calendário com mais detalhes (2026-12-09)
+
+- Cartão do `/calendar`: avatares dos responsáveis (somem ao passar o mouse, para dar lugar ao menu) e, no
+  modo **Detalhado**, uma segunda linha com estado, prioridade e quantidade de subitens. O modo
+  (Compacto por padrão / Detalhado) fica guardado no navegador (`pespo-calendar-detail`).
+- Itens de checklist com data aparecem no dia certo como linhas tracejadas (`checklist-item-row.tsx`),
+  abrem o item-pai. Usa o mesmo endpoint do gantt; só entram itens de checklist de itens que estão na
+  visão carregada.
+- **Não feito:** progresso da checklist (3/5) e ícone de reunião no cartão (não há esses dados no item da
+  lista; exigiria um endpoint de contagens).
+
 ## Integração com o Google Calendar — sincronização nos dois sentidos, reuniões e calendário (2026-09-24)
 
 A conexão pessoal com o Google Calendar já existia (agenda "Plane" com as tarefas atribuídas, só de ida,

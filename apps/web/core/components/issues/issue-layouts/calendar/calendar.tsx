@@ -4,10 +4,12 @@
  * See the LICENSE file for details.
  */
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { combine } from "@atlaskit/pragmatic-drag-and-drop/combine";
 import { autoScrollForElements } from "@atlaskit/pragmatic-drag-and-drop-auto-scroll/element";
 import { observer } from "mobx-react";
+import { useParams } from "next/navigation";
+import useSWR from "swr";
 // plane constants
 import type { TSupportedFilterTypeForUpdate } from "@plane/constants";
 // types
@@ -19,6 +21,7 @@ import type {
   ICalendarWeek,
   TSupportedFilterForUpdate,
 } from "@plane/types";
+import type { TDatedChecklistItem } from "@plane/types";
 import { EIssuesStoreType, EIssueLayoutTypes } from "@plane/types";
 // ui
 import { Spinner } from "@plane/ui";
@@ -28,6 +31,8 @@ import { useTranslation } from "@plane/i18n";
 // helpers
 // hooks
 import { useIssues } from "@/hooks/store/use-issues";
+import useLocalStorage from "@/hooks/use-local-storage";
+import { IssueChecklistService } from "@/services/issue-checklist.service";
 import useSize from "@/hooks/use-window-size";
 // store
 import type { ICycleIssuesFilter } from "@/store/issue/cycle";
@@ -38,6 +43,7 @@ import type { IProjectViewIssuesFilter } from "@/store/issue/project-views";
 // local imports
 import { IssueLayoutHOC } from "../issue-layout-HOC";
 import type { TRenderQuickActions } from "../list/list-view-types";
+import { CalendarDetailContext } from "./detail-context";
 import { CalendarHeader } from "./header";
 import { CalendarIssueBlocks } from "./issue-blocks";
 import { CalendarWeekDays } from "./week-days";
@@ -87,6 +93,8 @@ const MONTH_KEYS: Record<number, string> = {
   12: "december",
 };
 
+const checklistService = new IssueChecklistService();
+
 export const CalendarChart = observer(function CalendarChart(props: Props) {
   const {
     issuesFilterStore,
@@ -107,8 +115,15 @@ export const CalendarChart = observer(function CalendarChart(props: Props) {
     readOnly = false,
     isEpic = false,
   } = props;
+  const { workspaceSlug } = useParams();
   // states
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
+  // Pespo (1.10): compact (default) or detailed cards, remembered in the browser
+  const { storedValue: storedDetail, setValue: setStoredDetail } = useLocalStorage<string>(
+    "pespo-calendar-detail",
+    "compact"
+  );
+  const detailed = storedDetail === "detailed";
   //refs
   const scrollableContainerRef = useRef<HTMLDivElement | null>(null);
   const { t } = useTranslation();
@@ -120,6 +135,23 @@ export const CalendarChart = observer(function CalendarChart(props: Props) {
   const [windowWidth] = useSize();
 
   const { enableIssueCreation, enableQuickAdd } = viewFlags || {};
+
+  // Pespo (1.10): checklist items with a due date also show on the calendar, under their day
+  const allIssueIds = useMemo(
+    () => Array.from(new Set(Object.values(groupedIssueIds ?? {}).flat() as string[])).slice(0, 500),
+    [groupedIssueIds]
+  );
+  const { data: datedItems } = useSWR(
+    !isEpic && workspaceSlug && allIssueIds.length > 0
+      ? (["CALENDAR_DATED_CHECKLIST_ITEMS", workspaceSlug.toString(), allIssueIds.join(",")] as const)
+      : null,
+    () => checklistService.listDated(workspaceSlug!.toString(), allIssueIds)
+  );
+  const detailContext = useMemo(() => {
+    const datedItemsByDate: Record<string, TDatedChecklistItem[]> = {};
+    for (const item of datedItems ?? []) (datedItemsByDate[item.due_date] ??= []).push(item);
+    return { detailed, datedItemsByDate };
+  }, [detailed, datedItems]);
 
   const calendarPayload = issueCalendarView.calendarPayload;
 
@@ -138,6 +170,7 @@ export const CalendarChart = observer(function CalendarChart(props: Props) {
         element,
       })
     );
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [scrollableContainerRef?.current]);
 
   if (!calendarPayload || !formattedDatePayload)
@@ -150,13 +183,30 @@ export const CalendarChart = observer(function CalendarChart(props: Props) {
   const issueIdList = groupedIssueIds ? groupedIssueIds[formattedDatePayload] : [];
 
   return (
-    <>
+    <CalendarDetailContext.Provider value={detailContext}>
       <div className="flex h-full w-full flex-col overflow-hidden">
         <CalendarHeader
           setSelectedDate={setSelectedDate}
           issuesFilterStore={issuesFilterStore}
           updateFilters={updateFilters}
         />
+        <div className="flex items-center justify-end gap-1 px-4 py-1 text-11 text-tertiary">
+          <span>{t("ui.calendar_card_detail")}</span>
+          {(["compact", "detailed"] as const).map((mode) => (
+            <button
+              key={mode}
+              type="button"
+              aria-pressed={(mode === "detailed") === detailed}
+              onClick={() => setStoredDetail(mode)}
+              className={cn("rounded-md px-2 py-0.5", {
+                "bg-layer-transparent-selected text-primary": (mode === "detailed") === detailed,
+                "hover:bg-layer-transparent-hover": (mode === "detailed") !== detailed,
+              })}
+            >
+              {t(mode === "detailed" ? "ui.calendar_card_detailed" : "ui.calendar_card_compact")}
+            </button>
+          ))}
+        </div>
 
         <IssueLayoutHOC layout={EIssueLayoutTypes.CALENDAR}>
           <div
@@ -176,6 +226,7 @@ export const CalendarChart = observer(function CalendarChart(props: Props) {
                         setSelectedDate={setSelectedDate}
                         handleDragAndDrop={handleDragAndDrop}
                         issuesFilterStore={issuesFilterStore}
+                        // oxlint-disable-next-line react/no-array-index-key
                         key={weekIndex}
                         week={week}
                         issues={issues}
@@ -222,9 +273,9 @@ export const CalendarChart = observer(function CalendarChart(props: Props) {
             {/* mobile view */}
             <div className="md:hidden">
               <p className="p-4 text-18 font-semibold">
-                {`${selectedDate.getDate()} ${
-                  t(`common.months.${MONTH_KEYS[selectedDate.getMonth() + 1]}`)
-                }, ${selectedDate.getFullYear()}`}
+                {`${selectedDate.getDate()} ${t(
+                  `common.months.${MONTH_KEYS[selectedDate.getMonth() + 1]}`
+                )}, ${selectedDate.getFullYear()}`}
               </p>
               <CalendarIssueBlocks
                 date={selectedDate}
@@ -250,9 +301,9 @@ export const CalendarChart = observer(function CalendarChart(props: Props) {
         {/* mobile view */}
         <div className="md:hidden">
           <p className="p-4 text-18 font-semibold">
-            {`${selectedDate.getDate()} ${
-              t(`common.months.${MONTH_KEYS[selectedDate.getMonth() + 1]}`)
-            }, ${selectedDate.getFullYear()}`}
+            {`${selectedDate.getDate()} ${t(
+              `common.months.${MONTH_KEYS[selectedDate.getMonth() + 1]}`
+            )}, ${selectedDate.getFullYear()}`}
           </p>
           <CalendarIssueBlocks
             date={selectedDate}
@@ -273,6 +324,6 @@ export const CalendarChart = observer(function CalendarChart(props: Props) {
           />
         </div>
       </div>
-    </>
+    </CalendarDetailContext.Provider>
   );
 });

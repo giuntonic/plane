@@ -4,7 +4,7 @@
  * See the LICENSE file for details.
  */
 
-import type { MutableRefObject } from "react";
+import type { Dispatch, MutableRefObject, SetStateAction } from "react";
 import React, { useEffect, useRef, useState } from "react";
 import { combine } from "@atlaskit/pragmatic-drag-and-drop/combine";
 import { dropTargetForElements } from "@atlaskit/pragmatic-drag-and-drop/element/adapter";
@@ -26,6 +26,7 @@ import { usePlatformOS } from "@/hooks/use-platform-os";
 // types
 import { HIGHLIGHT_CLASS, getIssueBlockId, isIssueNew } from "../utils";
 import { IssueBlock } from "./block";
+import { getRememberedExpanded, rememberExpanded } from "./hierarchy";
 import type { TRenderQuickActions } from "./list-view-types";
 
 type Props = {
@@ -46,6 +47,8 @@ type Props = {
   isLastChild?: boolean;
   shouldRenderByDefault?: boolean;
   isEpic?: boolean;
+  /** Sub-items that are in the same list, by parent (Pespo 1.10). */
+  listChildIdsByParent?: Record<string, string[]>;
 };
 
 export const IssueBlockRoot = observer(function IssueBlockRoot(props: Props) {
@@ -67,9 +70,21 @@ export const IssueBlockRoot = observer(function IssueBlockRoot(props: Props) {
     selectionHelpers,
     shouldRenderByDefault,
     isEpic = false,
+    listChildIdsByParent,
   } = props;
   // states
-  const [isExpanded, setExpanded] = useState<boolean>(false);
+  const listChildIds = listChildIdsByParent?.[issueId];
+  // Pespo (1.10): one level is open by default when the sub-items are already in the list; the user's own
+  // choice (open or closed) is remembered
+  const [isExpanded, setExpandedState] = useState<boolean>(
+    () => getRememberedExpanded(issueId) ?? (nestingLevel === 0 && !!listChildIds?.length)
+  );
+  const setExpanded: Dispatch<SetStateAction<boolean>> = (value) =>
+    setExpandedState((prev) => {
+      const next = typeof value === "function" ? value(prev) : value;
+      rememberExpanded(issueId, next);
+      return next;
+    });
   const [instruction, setInstruction] = useState<"DRAG_OVER" | "DRAG_BELOW" | undefined>(undefined);
   const [isCurrentBlockDragging, setIsCurrentBlockDragging] = useState(false);
   // ref
@@ -129,7 +144,10 @@ export const IssueBlockRoot = observer(function IssueBlockRoot(props: Props) {
 
   if (!issueId || !issuesMap[issueId]?.created_at) return null;
 
-  const subIssues = subIssuesStore.subIssuesByIssueId(issueId);
+  const fetchedSubIssues = subIssuesStore.subIssuesByIssueId(issueId);
+  const subIssues = listChildIds?.length
+    ? Array.from(new Set([...(listChildIds ?? []), ...(fetchedSubIssues ?? [])]))
+    : fetchedSubIssues;
   return (
     <div className="relative" ref={issueBlockRef} id={getIssueBlockId(issueId, groupId)}>
       <DropIndicator classNames={"absolute top-0 z-[2]"} isVisible={instruction === "DRAG_OVER"} />
@@ -182,6 +200,7 @@ export const IssueBlockRoot = observer(function IssueBlockRoot(props: Props) {
             canDropOverIssue={canDropOverIssue}
             isParentIssueBeingDragged={isParentIssueBeingDragged || isCurrentBlockDragging}
             shouldRenderByDefault={isExpanded}
+            listChildIdsByParent={listChildIdsByParent}
           />
         ))}
       {isLastChild && <DropIndicator classNames={"absolute z-[2]"} isVisible={instruction === "DRAG_BELOW"} />}
