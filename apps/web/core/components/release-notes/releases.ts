@@ -33,6 +33,7 @@ export const PESPO_RELEASES: TPespoRelease[] = [
     ],
     fixes: [
       "Calendário: arrastar um item para outro dia muda a data mesmo depois de a prévia do item abrir (antes o item voltava para o lugar).",
+      "Calendário no celular: os itens do dia não aparecem mais duas vezes.",
       "Arquivar um item pela planilha das Visualizações funciona (antes não acontecia nada).",
     ],
   },

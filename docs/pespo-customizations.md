@@ -1294,6 +1294,8 @@ só tinham a planilha. Agora também abrem como kanban, calendário e gantt, com
 - **Arrastar no calendário** (`calendar/issue-block.tsx`), em todos os calendários de itens: a prévia que abre ao parar
   o mouse no cartão desligava o ponteiro do resto da página, e nenhum dia recebia o cartão solto. Defeito do upstream
   (#8121). Agora a prévia fecha quando o arrasto começa.
+- **Celular:** no topo, o nome da visão encolhe, "Exibir" vira ícone e "Adicionar visualização" some (já ficava fora da
+  tela). No calendário, a lista do dia aparecia duas vezes (`calendar.tsx`, do upstream); ficou a que rola com ele.
 - **Efeitos fora da tela:** "Seu trabalho" também passa a aceitar arrastar entre grupos de estado. Arquivar pela planilha
   do espaço, que não fazia nada, funciona (`archiveIssue` em `useGlobalIssueActions`).
 - **Não feito:** criar item de dentro do kanban, do calendário ou do gantt (não há projeto na rota; use "Novo item").

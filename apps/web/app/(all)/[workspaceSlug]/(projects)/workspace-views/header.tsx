@@ -7,6 +7,7 @@
 import { useCallback, useMemo, useState } from "react";
 import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
+import { SlidersHorizontal } from "lucide-react";
 // plane imports
 import {
   EIssueFilterType,
@@ -113,7 +114,8 @@ export const GlobalIssuesHeader = observer(function GlobalIssuesHeader() {
     <>
       <CreateUpdateWorkspaceViewModal isOpen={createViewModal} onClose={() => setCreateViewModal(false)} />
       <Header>
-        <Header.LeftItem>
+        {/* Pespo: no celular o nome encolhe e "Exibir" vira ícone, para os botões caberem na largura da tela */}
+        <Header.LeftItem className="max-md:[&_.truncate]:max-w-[72px]">
           <Breadcrumbs>
             <Breadcrumbs.Item
               component={<BreadcrumbLink label={t("views")} icon={<ViewsIcon className="h-4 w-4 text-tertiary" />} />}
@@ -162,7 +164,11 @@ export const GlobalIssuesHeader = observer(function GlobalIssuesHeader() {
           )}
           {globalViewId && <WorkItemFiltersToggle entityType={EIssuesStoreType.GLOBAL} entityId={globalViewId} />}
           {!isLocked && (
-            <FiltersDropdown title={t("common.display")} placement="bottom-end">
+            <FiltersDropdown
+              title={t("common.display")}
+              miniIcon={<SlidersHorizontal className="size-3.5" />}
+              placement="bottom-end"
+            >
               <DisplayFiltersSelection
                 layoutDisplayFiltersOptions={currentLayoutFilters}
                 displayFilters={issueFilters?.displayFilters ?? {}}
@@ -174,7 +180,7 @@ export const GlobalIssuesHeader = observer(function GlobalIssuesHeader() {
               />
             </FiltersDropdown>
           )}
-          <Button variant="primary" size="lg" onClick={() => setCreateViewModal(true)}>
+          <Button variant="primary" size="lg" className="max-md:hidden" onClick={() => setCreateViewModal(true)}>
             {t("workspace_views.add_view")}
           </Button>
           <div className="hidden md:block">
