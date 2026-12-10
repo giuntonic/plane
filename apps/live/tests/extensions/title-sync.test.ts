@@ -14,7 +14,7 @@ const updatePageProperties = vi.fn().mockResolvedValue({});
 const getPageService = vi.hoisted(() => vi.fn());
 vi.mock("@/services/page/handler", () => ({ getPageService }));
 // the built editor package is not needed to exercise title routing
-vi.mock("@plane/editor/server", () => ({
+vi.mock("@plane/editor", () => ({
   TITLE_EDITOR_EXTENSIONS: [],
   createRealtimeEvent: vi.fn(),
   extractTextFromHTML: (html: string) => html,
@@ -22,7 +22,6 @@ vi.mock("@plane/editor/server", () => ({
 }));
 vi.mock("@/redis", () => ({ redisManager: {} }));
 vi.mock("@tiptap/core", () => ({ getSchema: vi.fn() }));
-vi.mock("@tiptap/y-tiptap", () => ({ prosemirrorJSONToYDoc: vi.fn() }));
 
 import { TitleSyncExtension } from "@/extensions/title-sync";
 

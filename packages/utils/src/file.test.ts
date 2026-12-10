@@ -5,7 +5,7 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { getAssetIdFromUrl } from "./helper";
+import { getAssetIdFromUrl } from "./file";
 
 describe("getAssetIdFromUrl", () => {
   it.each([
