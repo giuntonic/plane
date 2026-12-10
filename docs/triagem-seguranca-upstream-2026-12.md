@@ -14,8 +14,9 @@ dependência).
 
 ## A. Já na branch (cherry-pick feito)
 
-**Suíte do backend em 10/12, com o que está nesta seção:** 1897 passaram depois de quatro ajustes nos testes
-(nenhum no código): o `conftest.py` passou a carregar `mock_celery` e `mock_redis` (a parte de testes do upstream
+**Suíte do backend em 10/12, com o que está nesta seção:** 1893 passaram, 4 falharam e 20 deram erro. As 24 eram
+dos testes, não do código, e passaram depois de quatro ajustes (os 6 arquivos afetados: 64 passaram; a suíte inteira
+precisa rodar de novo): o `conftest.py` passou a carregar `mock_celery` e `mock_redis` (a parte de testes do upstream
 `0b9ca512c8`; 20 testes davam erro de fixture); `test_spaces_board_object_scope_app.py` perdeu o
 `from django.utils import timezone` na resolução de conflito do `d4927205c3`; o teste do anexo público em
 `test_static_asset_disposition_app.py` criava o anexo sem item e, desde o próprio `d4927205c3`, recebia 404 (o
