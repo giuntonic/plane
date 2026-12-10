@@ -26,7 +26,11 @@ def asset_detail_url(slug, asset_id):
 def guest_project(db, workspace, create_user):
     """A project the token holder is a guest of, in a workspace they are a guest of."""
     WorkspaceMember.objects.filter(workspace=workspace, member=create_user).update(role=5)
-    project = Project.objects.create(name="Guest Project", identifier="GST", workspace=workspace)
+    # Pespo: com "ver tudo" ligado. Sem ele, o #10261 barra o convidado restrito em anexo sem item antes de
+    # chegar à regra testada aqui (o teste do upstream está quebrado desde então, com o mesmo código).
+    project = Project.objects.create(
+        name="Guest Project", identifier="GST", workspace=workspace, guest_view_all_features=True
+    )
     ProjectMember.objects.create(project=project, member=create_user, workspace=workspace, role=5, is_active=True)
     return project
 
