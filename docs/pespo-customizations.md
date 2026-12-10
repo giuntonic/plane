@@ -1366,6 +1366,19 @@ original):
 - **Não feito:** progresso da checklist (3/5) e ícone de reunião no cartão (não há esses dados no item da
   lista; exigiria um endpoint de contagens).
 
+## 1.10 — Datas no idioma da pessoa e nota da 1.9 (2026-12-10)
+
+- **Locale padrão do date-fns** (`packages/utils/src/datetime.ts`): `setDefaultOptions({ locale })` com o locale do
+  idioma da pessoa, na carga e a cada `languageChanged` do i18next. Assim, as chamadas a `format()` sem locale
+  (`formatDateRange`, relatórios, ciclos) também saem em português. `getDateFnsLocale` passou a ser exportado.
+- **Intervalo de datas** (`formatDateRange`, usado pelo chip de intervalo dos filtros e pelo `MergedDateDisplay`): em
+  pt-BR o dia vem antes do mês ("10 - 16 dez 2026", "28 nov - 05 dez 2026"); em inglês fica como no upstream.
+- **Seletor de data** (`packages/propel/src/calendar/root.tsx`): o `DayPicker` recebe o `locale`, então o
+  cabeçalho ("dezembro 2026") e os dias da semana saem em português.
+- **Novidades:** a 1.9 (02/11) não tinha entrada em `releases.ts`; ganhou uma, entre a 1.10 e a 1.8.
+- **Risco de upgrade:** baixo. `datetime.ts` e o `Calendar` do propel são do upstream: se forem reescritos,
+  reaplicar o `setDefaultOptions` e o `locale`.
+
 ## Integração com o Google Calendar — sincronização nos dois sentidos, reuniões e calendário (2026-09-24)
 
 A conexão pessoal com o Google Calendar já existia (agenda "Plane" com as tarefas atribuídas, só de ida,

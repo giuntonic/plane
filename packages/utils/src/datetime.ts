@@ -4,7 +4,18 @@
  * See the LICENSE file for details.
  */
 
-import { differenceInDays, format, formatDistanceToNow, isAfter, isEqual, isValid, parseISO } from "date-fns";
+// oxlint-disable no-unmodified-loop-condition, unicorn/no-instanceof-builtins -- upstream: avisos antigos deste arquivo (laço de datas e instanceof Date), fora do que a Pespo mudou
+
+import {
+  differenceInDays,
+  format,
+  formatDistanceToNow,
+  isAfter,
+  isEqual,
+  isValid,
+  parseISO,
+  setDefaultOptions,
+} from "date-fns";
 import { enUS, ptBR } from "date-fns/locale";
 import { isNumber } from "lodash-es";
 import { i18nInstance } from "@plane/i18n";
@@ -15,10 +26,18 @@ import { i18nInstance } from "@plane/i18n";
 // gente mantém de verdade); outros idiomas continuam caindo no inglês.
 const DATE_FNS_LOCALES = { "pt-BR": ptBR, en: enUS } as const;
 
-function getDateFnsLocale() {
+export function getDateFnsLocale() {
   const lang = i18nInstance.language;
   return DATE_FNS_LOCALES[lang as keyof typeof DATE_FNS_LOCALES] ?? enUS;
 }
+
+// Pespo: o que chama o format() do date-fns sem locale (formatDateRange, relatórios, ciclos) também segue o
+// idioma da pessoa. Sem isso o chip de intervalo de datas dos filtros mostrava "Dec 10 - 16".
+function syncDefaultDateLocale() {
+  setDefaultOptions({ locale: getDateFnsLocale() });
+}
+syncDefaultDateLocale();
+i18nInstance.on("languageChanged", syncDefaultDateLocale);
 
 // Format Date Helpers
 /**
@@ -506,6 +525,10 @@ export const formatDateRange = (
   parsedStartDate: Date | null | undefined,
   parsedEndDate: Date | null | undefined
 ): string => {
+  // Pespo: em português o dia vem antes do mês ("10 - 16 dez 2026"); em inglês fica como no upstream.
+  const dayFirst = i18nInstance.language === "pt-BR";
+  const fullDate = dayFirst ? "dd MMM yyyy" : "MMM dd, yyyy";
+
   // If no dates are provided
   if (!parsedStartDate && !parsedEndDate) {
     return "";
@@ -513,12 +536,12 @@ export const formatDateRange = (
 
   // If only start date is provided
   if (parsedStartDate && !parsedEndDate) {
-    return format(parsedStartDate, "MMM dd, yyyy");
+    return format(parsedStartDate, fullDate);
   }
 
   // If only end date is provided
   if (!parsedStartDate && parsedEndDate) {
-    return format(parsedEndDate, "MMM dd, yyyy");
+    return format(parsedEndDate, fullDate);
   }
 
   // If both dates are provided
@@ -532,19 +555,22 @@ export const formatDateRange = (
     if (startYear === endYear && startMonth === endMonth) {
       const startDay = format(parsedStartDate, "dd");
       const endDay = format(parsedEndDate, "dd");
+      if (dayFirst) return `${startDay} - ${endDay} ${format(parsedStartDate, "MMM")} ${startYear}`;
       return `${format(parsedStartDate, "MMM")} ${startDay} - ${endDay}, ${startYear}`;
     }
 
     // Same year, different month
     if (startYear === endYear) {
-      const startFormatted = format(parsedStartDate, "MMM dd");
-      const endFormatted = format(parsedEndDate, "MMM dd");
-      return `${startFormatted} - ${endFormatted}, ${startYear}`;
+      const startFormatted = format(parsedStartDate, dayFirst ? "dd MMM" : "MMM dd");
+      const endFormatted = format(parsedEndDate, dayFirst ? "dd MMM" : "MMM dd");
+      return dayFirst
+        ? `${startFormatted} - ${endFormatted} ${startYear}`
+        : `${startFormatted} - ${endFormatted}, ${startYear}`;
     }
 
     // Different year
-    const startFormatted = format(parsedStartDate, "MMM dd, yyyy");
-    const endFormatted = format(parsedEndDate, "MMM dd, yyyy");
+    const startFormatted = format(parsedStartDate, fullDate);
+    const endFormatted = format(parsedEndDate, fullDate);
     return `${startFormatted} - ${endFormatted}`;
   }
 

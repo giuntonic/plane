@@ -38,6 +38,23 @@ export const PESPO_RELEASES: TPespoRelease[] = [
     fixes: [
       "Anotações da página inicial: texto legível no modo escuro e nas notas coloridas.",
       "Seletor de data: menus de mês e ano com as cores do tema.",
+      'Datas em português no seletor de data e no filtro por intervalo de datas (antes apareciam "December" e "Dec 10 - 16").',
+    ],
+  },
+  {
+    version: "1.9",
+    date: "2026-11-02",
+    summary:
+      "Hub mais fácil de usar no celular, textos mais diretos nas telas vazias e a base para a nova identidade visual.",
+    features: [
+      "No celular, uma barra embaixo da tela leva a Início, Projetos, Avisos, Relatórios e Mais.",
+      "Telas vazias (projeto sem itens, ciclos, rascunhos, busca sem resultado) com textos curtos que dizem o próximo passo.",
+      "Preparação da 2.0: cores, espaçamento, movimento e tamanho de texto do Hub passam a ser controlados num lugar só. Nada muda na tela por enquanto.",
+    ],
+    fixes: [
+      "Celular: a tela usa a altura real do visor, e o rodapé não some atrás da barra do navegador.",
+      "Celular: arrastar a tela não recarrega a página no meio do gesto, e o iPhone não amplia ao tocar num campo.",
+      "iPhone: a navegação não fica atrás da barra do sistema.",
     ],
   },
   {
