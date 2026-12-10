@@ -28,7 +28,8 @@ import { IssueBulkOperationsRoot } from "@/components/issues/bulk-operations";
 import { useBulkOperationStatus } from "@/hooks/use-bulk-operation-status";
 // local imports
 import { DEFAULT_BLOCK_WIDTH, GANTT_SELECT_GROUP, HEADER_HEIGHT } from "../constants";
-import { getItemPositionWidth } from "../views";
+import { isChecklistRowId } from "../hierarchy/rows";
+import { getItemPositionWidth, getPositionFromDate } from "../views";
 import { TimelineDragHelper } from "./timeline-drag-helper";
 
 type Props = {
@@ -161,7 +162,7 @@ export const GanttChartMainContent = observer(function GanttChartMainContent(pro
       <MultipleSelectGroup
         containerRef={ganttContainerRef}
         entities={{
-          [GANTT_SELECT_GROUP]: blockIds ?? [],
+          [GANTT_SELECT_GROUP]: (blockIds ?? []).filter((id) => !isChecklistRowId(id)),
         }}
         disabled={!isBulkOperationsEnabled || isEpic}
       >
@@ -204,6 +205,14 @@ export const GanttChartMainContent = observer(function GanttChartMainContent(pro
                       paddingBottom: `${HEADER_HEIGHT}px`,
                     }}
                   >
+                    {/* Pespo (1.10): vertical "today" line across all rows */}
+                    <div
+                      aria-hidden
+                      className="pointer-events-none absolute top-0 bottom-0 z-[4] w-px bg-danger-primary/60"
+                      style={{
+                        left: `${getPositionFromDate(currentViewData, new Date(), 0) + currentViewData.data.dayWidth / 2}px`,
+                      }}
+                    />
                     <GanttChartRowList
                       blockIds={blockIds}
                       blockUpdateHandler={blockUpdateHandler}

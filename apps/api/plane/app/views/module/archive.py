@@ -271,6 +271,7 @@ class ModuleArchiveUnarchiveEndpoint(BaseAPIView):
                 "target_date",
                 "status",
                 "lead_id",
+                "cycle_id",
                 "member_ids",
                 "view_props",
                 "sort_order",
