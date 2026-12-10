@@ -8,6 +8,7 @@ from unittest.mock import patch, MagicMock
 from plane.bgtasks.copy_s3_object import (
     copy_s3_objects_of_description_and_assets,
     copy_assets,
+    sync_with_external_service,
 )
 import base64
 
@@ -173,3 +174,17 @@ class TestCopyS3Objects:
         # Assert
         assert result == []
         mock_storage_instance.copy_object.assert_not_called()
+
+
+@pytest.mark.unit
+def test_sync_with_external_service_sends_the_live_server_secret(settings):
+    settings.LIVE_URL = "http://live:3000/live/"
+    settings.LIVE_SERVER_SECRET_KEY = "shared-secret"
+    with patch("plane.bgtasks.copy_s3_object.requests.post") as mock_post:
+        mock_post.return_value = MagicMock(status_code=200, json=lambda: {"description_binary": "x"})
+
+        assert sync_with_external_service("PAGE", "<p>hi</p>") == {"description_binary": "x"}
+
+    _, kwargs = mock_post.call_args
+    assert kwargs["headers"] == {"live-server-secret-key": "shared-secret"}
+    assert kwargs["timeout"]
