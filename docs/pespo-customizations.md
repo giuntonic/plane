@@ -296,6 +296,12 @@ fora da `portal-cliente_proxy`), o usuário de serviço `pespo-hub` no Nextcloud
   (`BotTypeEnum.PESPO_ACERVO`, `external_source = "pespo_acervo_team"`, escondido de convidados por
   `team_only_comments`, sem `issue_activity`) e notificação no Hub para responsáveis e inscritos que são admin ou
   membro (o cliente que segue o item não recebe). Nextcloud fora do ar: para e tenta na próxima rodada.
+- **Registro no worker (correção de 10/12/2026):** `plane.bgtasks.acervo_task` não estava no `CELERY_IMPORTS`.
+  O módulo só era importado dentro do sinal de projeto novo, então o bgworker nunca registrava
+  `check_received_material` nem `create_project_folder`. O beat recebia "unregistered task" a cada 10 min e o
+  projeto novo ficava sem pasta. `tests/unit/settings/test_celery_imports.py` sobe um processo como o worker e
+  confere que toda tarefa do beat (e as chamadas por `.delay()` listadas lá) está registrada. **Tarefa nova num
+  módulo novo entra no `CELERY_IMPORTS`.**
 - **Tela.**
   - "Arquivos" nos botões do item (`issue-detail-widgets/acervo/action-button.tsx`): link para receber material,
     link de entrega (gera, copia e abre a seção) e "Abrir pasta no Arquivos". Para o cliente, "Enviar material",
