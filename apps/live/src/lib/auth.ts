@@ -90,9 +90,10 @@ export const onAuthenticate = async ({
   // comes from the checked page, never from the socket.
   const access = await authorizePage(context, documentName);
   connection.readOnly = access.read_only;
-  context.projectId = access.project_id;
 
-  return authenticated;
+  // Returned, not written on `context`: Hocuspocus 2 may have swapped that object for a copy while we waited for the
+  // API (it does when an extension has an `onConnect`, as our logger does), but it always merges what the hook returns.
+  return { ...authenticated, projectId: access.project_id };
 };
 
 /**

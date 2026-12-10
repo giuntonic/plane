@@ -36,7 +36,7 @@ const connect = (documentName = PAGE_ID, documentType: string | null = "project_
     documentName,
     connection,
   });
-  return { result, context, connection };
+  return { result, connection };
 };
 
 describe("onAuthenticate page authorization", () => {
@@ -73,9 +73,8 @@ describe("onAuthenticate page authorization", () => {
 
   it("uses the checked page's project and read-only flag, not the socket's", async () => {
     getPageAccess.mockResolvedValue({ project_id: "real-project", read_only: true });
-    const { result, context, connection } = connect();
-    await expect(result).resolves.toEqual({ user: { id: "user-1", name: "U" } });
-    expect(context.projectId).toBe("real-project");
+    const { result, connection } = connect();
+    await expect(result).resolves.toEqual({ user: { id: "user-1", name: "U" }, projectId: "real-project" });
     expect(connection.readOnly).toBe(true);
   });
 });
