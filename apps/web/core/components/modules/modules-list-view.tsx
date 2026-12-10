@@ -14,7 +14,6 @@ import { EmptyStateDetailed } from "@plane/propel/empty-state";
 import { EUserProjectRoles } from "@plane/types";
 import { ContentWrapper, Row, ERowVariant } from "@plane/ui";
 // components
-import { ListLayout } from "@/components/core/list";
 import { ModuleCardItem, ModuleListItem, ModulePeekOverview, ModulesListGanttChartView } from "@/components/modules";
 import { CycleModuleBoardLayoutLoader } from "@/components/ui/loader/cycle-module-board-loader";
 import { CycleModuleListLayoutLoader } from "@/components/ui/loader/cycle-module-list-loader";
@@ -118,16 +117,18 @@ export const ModulesListView = observer(function ModulesListView() {
     <ContentWrapper variant={ERowVariant.HUGGING}>
       <div className="flex size-full justify-between">
         {displayFilters?.layout === "list" && (
-          <div className="flex size-full flex-col overflow-y-auto">
+          <div className="vertical-scrollbar scrollbar-lg flex size-full flex-col overflow-y-auto">
             <p className="px-page-x pt-3 text-11 text-tertiary">{t("ui.modules_grouped_by_cycle_hint")}</p>
             {cycleGroups.map(({ cycleId, moduleIds }) => (
               <div key={cycleId ?? "no-cycle"}>
                 {renderGroupTitle(cycleId, moduleIds.length)}
-                <ListLayout>
+                {/* Pespo (1.10): só a lista inteira rola. Um ListLayout por grupo criava uma área de rolagem do
+                    tamanho do grupo, e o calendário de datas da linha abria cortado dentro dela. */}
+                <Row variant={ERowVariant.HUGGING} className="flex w-full flex-col">
                   {moduleIds.map((moduleId) => (
                     <ModuleListItem key={moduleId} moduleId={moduleId} />
                   ))}
-                </ListLayout>
+                </Row>
               </div>
             ))}
           </div>
