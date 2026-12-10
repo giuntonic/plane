@@ -22,7 +22,7 @@ const PAGE_ID = "11111111-1111-4111-8111-111111111111";
 
 const connect = (documentName = PAGE_ID, documentType: string | null = "project_page") => {
   const context = {} as HocusPocusServerContext;
-  const connectionConfig = { readOnly: false };
+  const connection = { readOnly: false };
   const result = onAuthenticate({
     requestHeaders: {},
     // a hostile client picks any projectId it likes
@@ -34,9 +34,9 @@ const connect = (documentName = PAGE_ID, documentType: string | null = "project_
     context,
     token: JSON.stringify({ id: "user-1", cookie: "session=abc" }),
     documentName,
-    connectionConfig,
+    connection,
   });
-  return { result, context, connectionConfig };
+  return { result, context, connection };
 };
 
 describe("onAuthenticate page authorization", () => {
@@ -73,9 +73,9 @@ describe("onAuthenticate page authorization", () => {
 
   it("uses the checked page's project and read-only flag, not the socket's", async () => {
     getPageAccess.mockResolvedValue({ project_id: "real-project", read_only: true });
-    const { result, context, connectionConfig } = connect();
+    const { result, context, connection } = connect();
     await expect(result).resolves.toEqual({ user: { id: "user-1", name: "U" } });
     expect(context.projectId).toBe("real-project");
-    expect(connectionConfig.readOnly).toBe(true);
+    expect(connection.readOnly).toBe(true);
   });
 });

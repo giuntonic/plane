@@ -30,14 +30,15 @@ export const onAuthenticate = async ({
   context,
   token,
   documentName,
-  connectionConfig,
+  connection,
 }: {
   requestHeaders: IncomingHttpHeaders;
   context: HocusPocusServerContext;
   requestParameters: URLSearchParams;
   token: string;
   documentName: string;
-  connectionConfig: { readOnly: boolean };
+  // Hocuspocus 2 names the connection settings `connection` (they became `connectionConfig` in Hocuspocus 3)
+  connection: { readOnly: boolean };
 }) => {
   let cookie: string | undefined = undefined;
   let userId: string | undefined = undefined;
@@ -88,7 +89,7 @@ export const onAuthenticate = async ({
   // first loader's fetch checks no one else: every connection must prove its own access to the page. The project
   // comes from the checked page, never from the socket.
   const access = await authorizePage(context, documentName);
-  connectionConfig.readOnly = access.read_only;
+  connection.readOnly = access.read_only;
   context.projectId = access.project_id;
 
   return authenticated;
