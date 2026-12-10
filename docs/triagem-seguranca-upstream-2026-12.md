@@ -68,7 +68,7 @@ Todos por `git cherry-pick -x`, em ordem de data. Com conflito resolvido à mão
 | WEB-10407 `b170133459`                | votos e membros públicos pelo anchor                                   | conflito só de import no teste                                                                                                                         |
 | WEB-10372 `7f8aa4fb9d`                | esconde e-mails de convidados no `expand` da v1                        | a validação nova de etiquetas que veio no mesmo trecho ficou de fora (é de outro commit)                                                               |
 | `77b9d20e2c`                          | não notifica convidado que não pode ver o item                         | sem mudança nas regras Pespo do `notification_task.py`                                                                                                 |
-| WEB-10497 `327244d024`                | encerra todas as sessões quando o e-mail da conta muda                 | `is_email_verified` continua voltando para `False`; marcar como verificado é do INFRA-1126 (lote 2)                                                    |
+| WEB-10497 `327244d024`                | encerra todas as sessões quando o e-mail da conta muda                 | `is_email_verified` continua voltando para `False`; passou a marcar como verificado no lote 2 (seção C)                                                |
 | WEB-10541 `b5f558f24e` + `451c870604` | capa do projeto e logo só com anexo próprio                            | ao lado das validações Pespo de reunião, avisos e Drive                                                                                                |
 | SECU-261 `810f850d2f`                 | quem não é admin não apaga subitem de outra pessoa (o subitem é solto) | ao lado do `hide_team_only_comments`                                                                                                                   |
 | WEB-10405 `4d2b52b6df`                | estilos inline só com propriedades do editor                           | `nh3` 0.2.18 → 0.3.8 em `requirements/base.txt` (sem `uv.lock`). Na cópia da homologação, o conteúdo só usa `background-color`, que continua permitido |
@@ -80,15 +80,39 @@ Sem conflito: `26e43c9b65`, `e72bf10fa5`, WEB-9425 `7805576c98`, `57a876da1d`, W
 
 Redundante: `982fe6dc4d` (o `redis.py` do INFRA-1195 já contém essa mudança).
 
-## C. Passaram para o lote 2
+## C. Convites: primeira parte do lote 2 (branch `claude/seguranca-convites-lote2`, 10/12)
 
-`c2b4cc8d73` (INFRA-1126, instância sem SMTP) e `10a3dfeda0` (WEB-10499, prova do e-mail convidado). Os dois
-completam o `0a6fb5ecb3`, que mexe também no web (o link do convite precisa sobreviver ao login). Sozinhos, deixariam
-o convite do cliente pela metade.
+Com cadastro desligado e senha ligada (a configuração da cópia da homologação), quem soubesse um e-mail convidado que
+ainda não tinha conta se cadastrava com senha nesse e-mail e aceitava o convite, sem provar que o e-mail era dele.
 
-**O que fica aberto até lá:** com cadastro desligado e senha ligada (a configuração da cópia da homologação), quem
-souber um e-mail convidado que ainda não tem conta consegue se cadastrar com senha nesse e-mail e aceitar o convite,
-sem provar que o e-mail é dele. Por isso os três devem ser os primeiros do lote 2.
+| Upstream                | O que faz                                                                                                    | Conflito e decisão                                                                                                                                                                                                        |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| INFRA-1126 `0a6fb5ecb3` | convite sem o token do link só vale para e-mail verificado; o link do convite sobrevive ao login (api e web) | `user/base.py`: marca o e-mail como verificado dentro da nossa transação que encerra as sessões. `api.service.ts`: fica o aviso Pespo de aprovação bloqueada, e entra a guarda que não recarrega a tela de entrada em 401 |
+| INFRA-1126 `c2b4cc8d73` | instância sem SMTP (revertido pelo seguinte) e `project_id` no convite de projeto aceito                     | sem conflito                                                                                                                                                                                                              |
+| WEB-10499 `10a3dfeda0`  | com cadastro desligado, só se cadastra quem prova o e-mail (código, Google ou o token do link)               | sem conflito                                                                                                                                                                                                              |
+| WEB-9570 `7fe3e20e00`   | na primeira prova do e-mail, encerra senha, sessões e chaves de API de antes                                 | sem conflito; **ver o passo do deploy abaixo**                                                                                                                                                                            |
+
+**Correção do Hub no mesmo lote:** liberar o e-mail de um cliente (Configurações › Clientes) punha direto no projeto
+quem já tinha conta, mesmo sem o e-mail provado. Agora essa conta fica como convidada e entra no primeiro login por
+código ou Google. Quem já está ou já esteve no espaço de trabalho continua entrando na hora.
+
+**Passo do deploy:** o usuário `integracoes@pespo.com.br` não está verificado (na cópia da homologação) e tem as chaves
+do n8n, do portal e do painel. Se alguém entrar nele por código ou Google, ou redefinir a senha, as chaves são
+revogadas e as integrações param. Antes de trocar a api em produção, com o OK do Giuliano, marcar a conta como
+verificada:
+
+```bash
+docker exec api python manage.py shell -c "from plane.db.models import User; print(User.objects.filter(email='integracoes@pespo.com.br').update(is_email_verified=True))"
+```
+
+Na mesma cópia há mais 4 contas da equipe sem verificação, todas com senha. No primeiro login por código ou Google, a
+senha antiga deixa de valer (menos a do admin da instância, que é exceção).
+
+**Testes:** suíte do backend com 2232 testes passando e 0 falhando; tipos do web sem erro. Na homologação
+(`88766d3c7e` = esta branch + plane#37), os dois roteiros de antes não mudaram em nada (61 rotas e 419 checagens de
+conteúdo), e o novo `/root/homolog-smoke/fluxo_convites.py` passou nos 17 passos: cliente, equipe e conta não provada, por
+HTTP, com código e senha. Na imagem anterior, o mesmo roteiro acusa o cadastro indevido. O Google foi testado só na suíte.
+As telas não foram conferidas no navegador.
 
 ## D. Lote 2: api junto com web, space, live ou editor (rebuild dessas imagens e teste de tela)
 
@@ -96,8 +120,7 @@ WEB-10027 `3c5e52fd96` (POST legado de file-asset; api, space e packages), WEB-1
 em cada socket do live), SECU-2 `60d7b8455a` (autenticação dos endpoints HTTP do live e das imagens do PDF), WEB-10191
 `5071f2cad7` (ids do PDF no live), INFRA-1222 `bdb24bcc08`, INFRA-1223 `d375d6da6e`, INFRA-1243 `143f247182`,
 WEB-10190 `cfd3dc1ea1` (editor), WEB-10169 `d01950a222` (código de login com 8 dígitos: o campo do web e do space
-precisa aceitar) e INFRA-1126 `0a6fb5ecb3` (e-mail verificado para aceitar convite; api e web), seguido de `c2b4cc8d73` e
-`10a3dfeda0` (ver seção C).
+precisa aceitar). Os convites já saíram daqui: ver a seção C.
 
 ## E. Dependências (por último, com build)
 
@@ -117,13 +140,11 @@ recurso sem relação com segurança.
 
 Só api, ainda não portados: WEB-10559 `d1af232b10` (regra do convidado restrito nos relatórios), WEB-10558
 `7c8be2b084` (item da entrada continua na triagem), INFRA-1537 `cb8d8935f6` (API de admin só aceita sessão do
-god-mode), WEB-10556 `fd227964cd` (dono de ciclo na v1 precisa ser do projeto) e WEB-9570 `7fe3e20e00` (acesso de quem
-se cadastrou termina quando o dono do e-mail entra pela primeira vez; ver junto com os convites).
+god-mode) e WEB-10556 `fd227964cd` (dono de ciclo na v1 precisa ser do projeto). O WEB-9570 entrou com os convites.
 
 ## Pontos de atenção do Hub
 
-- Convites (`10a3dfeda0`, `0a6fb5ecb3`, `c2b4cc8d73`): testar `test_pespo_clients*` e, na homologação, o primeiro
-  login por código de um e-mail de cliente cadastrado em Configurações › Clientes.
+- Convites (seção C): ao mexer neles, rodar `test_pespo_client*` e o `fluxo_convites.py` na homologação.
 - E-mails escondidos de convidados (`4cc356b2d8`, `7f8aa4fb9d`): conferir as telas que o cliente vê (responsáveis,
   aprovação, mês do cliente).
 - Estilos inline (`4d2b52b6df`): a allowlist do `content_validator.py` tem os nós Pespo (Clapshot, Google Drive).

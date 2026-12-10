@@ -1121,6 +1121,24 @@ entrada no topo de `PESPO_RELEASES`, com a data do deploy, o resumo, as novidade
 
 ---
 
+## Convites exigem e-mail provado (segurança do upstream, lote 2, 2026-12-10)
+
+Quatro correções do upstream por `git cherry-pick -x` (`0a6fb5ecb3`, `c2b4cc8d73`, `10a3dfeda0`, `7fe3e20e00`) e uma do
+Hub. Detalhes, testes e o passo do deploy estão na seção C de `docs/triagem-seguranca-upstream-2026-12.md`.
+
+- **O que muda:** com o cadastro desligado, quem foi convidado só cria conta se provar o e-mail: por código, pelo Google
+  ou pelo link do convite. O link do convite agora sobrevive ao login. Na primeira vez em que o e-mail é provado, a
+  senha, as sessões e as chaves de API de antes deixam de valer (menos as de admin da instância).
+- **Cliente:** nada muda no primeiro login, que já é por código ou Google.
+- **Do Hub** (`grant_access` em `apps/api/plane/utils/pespo_clients.py`): liberar o e-mail de um cliente que já tem
+  conta, mas nunca provou o e-mail nem esteve no espaço de trabalho, deixa a conta como convidada até esse login.
+- **Conta de serviço:** `integracoes@pespo.com.br` precisa estar com o e-mail verificado, senão um login por código ou
+  Google revoga as chaves das integrações. O mesmo vale para qualquer conta de serviço nova criada com senha.
+- **Testes:** `test_pespo_client_first_login_app.py` e, na homologação, `/root/homolog-smoke/fluxo_convites.py`.
+- **Risco de upgrade:** baixo. No web, os arquivos estão em `apps/web/core/`, fora do lugar do upstream.
+
+---
+
 ## Correções de segurança do upstream, lote 1: só api (2026-12-10)
 
 Segunda rodada de correções do upstream, de 22/10 a 10/12, todas por `git cherry-pick -x`. A lista commit a commit, o
