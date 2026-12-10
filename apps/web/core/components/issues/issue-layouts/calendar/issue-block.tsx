@@ -28,6 +28,7 @@ import { ButtonAvatars } from "@/components/dropdowns/member/avatar";
 import { IssueIdentifier } from "@/components/issues/issue-detail/issue-identifier";
 // local components
 import { WorkItemPreviewCard } from "../../preview-card";
+import { IssueProjectTag } from "../issue-project-tag";
 import type { TRenderQuickActions } from "../list/list-view-types";
 import type { CalendarStoreType } from "./base-calendar-root";
 import { useCalendarDetail } from "./detail-context";
@@ -138,6 +139,7 @@ export const CalendarIssueBlock = observer(
                         backgroundColor: stateColor,
                       }}
                     />
+                    <IssueProjectTag projectId={issue.project_id} iconOnly />
                     {issue.project_id && (
                       <IssueIdentifier
                         issueId={issue.id}

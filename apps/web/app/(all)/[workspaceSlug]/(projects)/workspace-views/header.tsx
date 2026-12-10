@@ -8,7 +8,12 @@ import { useCallback, useMemo, useState } from "react";
 import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
 // plane imports
-import { EIssueFilterType, ISSUE_DISPLAY_FILTERS_BY_PAGE, DEFAULT_GLOBAL_VIEWS_LIST } from "@plane/constants";
+import {
+  EIssueFilterType,
+  ISSUE_DISPLAY_FILTERS_BY_PAGE,
+  DEFAULT_GLOBAL_VIEWS_LIST,
+  WORKSPACE_VIEW_LAYOUTS,
+} from "@plane/constants";
 import { useTranslation } from "@plane/i18n";
 import { Button } from "@plane/propel/button";
 import { ViewsIcon } from "@plane/propel/icons";
@@ -18,7 +23,12 @@ import { Breadcrumbs, Header, BreadcrumbNavigationSearchDropdown } from "@plane/
 // components
 import { BreadcrumbLink } from "@/components/common/breadcrumb-link";
 import { SwitcherLabel } from "@/components/common/switcher-label";
-import { DisplayFiltersSelection, FiltersDropdown } from "@/components/issues/issue-layouts/filters";
+import {
+  DisplayFiltersSelection,
+  FiltersDropdown,
+  LayoutSelection,
+  MobileLayoutSelection,
+} from "@/components/issues/issue-layouts/filters";
 import { WorkItemFiltersToggle } from "@/components/work-item-filters/filters-toggle";
 import { DefaultWorkspaceViewQuickActions } from "@/components/workspace/views/default-view-quick-action";
 import { CreateUpdateWorkspaceViewModal } from "@/components/workspace/views/modal";
@@ -131,6 +141,25 @@ export const GlobalIssuesHeader = observer(function GlobalIssuesHeader() {
         </Header.LeftItem>
 
         <Header.RightItem className="items-center">
+          {/* Pespo: planilha, kanban, calendário e gantt */}
+          {!isLocked && (
+            <>
+              <div className="hidden md:flex">
+                <LayoutSelection
+                  layouts={WORKSPACE_VIEW_LAYOUTS}
+                  onChange={(layout) => handleDisplayFilters({ layout })}
+                  selectedLayout={activeLayout ?? EIssueLayoutTypes.SPREADSHEET}
+                />
+              </div>
+              <div className="flex md:hidden">
+                <MobileLayoutSelection
+                  layouts={WORKSPACE_VIEW_LAYOUTS}
+                  onChange={(layout) => handleDisplayFilters({ layout })}
+                  activeLayout={activeLayout ?? EIssueLayoutTypes.SPREADSHEET}
+                />
+              </div>
+            </>
+          )}
           {globalViewId && <WorkItemFiltersToggle entityType={EIssuesStoreType.GLOBAL} entityId={globalViewId} />}
           {!isLocked && (
             <FiltersDropdown title={t("common.display")} placement="bottom-end">
@@ -140,6 +169,8 @@ export const GlobalIssuesHeader = observer(function GlobalIssuesHeader() {
                 handleDisplayFiltersUpdate={handleDisplayFilters}
                 displayProperties={issueFilters?.displayProperties ?? {}}
                 handleDisplayPropertiesUpdate={handleDisplayProperties}
+                // em "Atribuídos" a coluna já é uma pessoa só
+                ignoreGroupedFilters={globalViewId === "assigned" ? ["assignees"] : []}
               />
             </FiltersDropdown>
           )}

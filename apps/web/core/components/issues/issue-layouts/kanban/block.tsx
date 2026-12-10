@@ -33,6 +33,7 @@ import { useProject } from "@/hooks/store/use-project";
 import useIssuePeekOverviewRedirection from "@/hooks/use-issue-peek-overview-redirection";
 import { usePlatformOS } from "@/hooks/use-platform-os";
 // local components
+import { IssueProjectTag } from "../issue-project-tag";
 import type { TRenderQuickActions } from "../list/list-view-types";
 import { IssueProperties } from "../properties/all-properties";
 import { KanbanCardCover } from "./card-cover";
@@ -98,6 +99,7 @@ const KanbanIssueDetailsBlock = observer(function KanbanIssueDetailsBlock(props:
     <>
       {/* Pespo: capa do card (anexo de imagem do item) */}
       <KanbanCardCover issueId={issue.id} projectId={issue.project_id} />
+      <IssueProjectTag projectId={issue.project_id} className="pr-6" />
       <div className="relative">
         {issue.project_id && (
           <IssueIdentifier

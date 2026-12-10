@@ -1173,6 +1173,8 @@
     "calendar_card_compact": "Compacto",
     "calendar_card_detailed": "Detalhado",
     "calendar_sub_items": "{count} subitens",
+    "project_has_no_state_in_group": "Este projeto não tem um estado nesse grupo. O item continua onde estava.",
+    "member_is_not_in_the_project": "Essa pessoa não participa do projeto deste item. Adicione-a ao projeto antes.",
     "filter_shortcut_mine": "Meus itens",
     "filter_shortcut_overdue": "Atrasados",
     "filter_shortcut_due_this_week": "Vencem esta semana",

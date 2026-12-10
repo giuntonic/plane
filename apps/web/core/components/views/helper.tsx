@@ -5,6 +5,9 @@
  */
 
 import { EIssueLayoutTypes } from "@plane/types";
+import { WorkspaceCalendarRoot } from "@/components/issues/issue-layouts/calendar/roots/workspace-root";
+import { BaseGanttRoot } from "@/components/issues/issue-layouts/gantt";
+import { WorkspaceKanBanRoot } from "@/components/issues/issue-layouts/kanban/roots/workspace-root";
 import { WorkspaceSpreadsheetRoot } from "@/components/issues/issue-layouts/spreadsheet/roots/workspace-root";
 
 export type TWorkspaceLayoutProps = {
@@ -50,6 +53,12 @@ export function WorkspaceActiveLayout(props: TWorkspaceLayoutProps) {
           issuesLoading={issuesLoading}
         />
       );
+    case EIssueLayoutTypes.KANBAN:
+      return <WorkspaceKanBanRoot />;
+    case EIssueLayoutTypes.CALENDAR:
+      return <WorkspaceCalendarRoot />;
+    case EIssueLayoutTypes.GANTT:
+      return <BaseGanttRoot viewId={globalViewId} />;
     default:
       return <></>;
   }
