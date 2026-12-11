@@ -8,7 +8,7 @@ from rest_framework import status
 
 # Module imports
 from ..base import BaseViewSet
-from plane.app.permissions import ProjectEntityPermission
+from plane.app.permissions import GuestIssueScopeMixin, ProjectEntityPermission
 from plane.db.models import CustomField, CustomFieldOption, IssueCustomFieldValue
 from plane.app.serializers import (
     CustomFieldSerializer,
@@ -89,7 +89,7 @@ class CustomFieldOptionViewSet(BaseViewSet):
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
-class IssueCustomFieldValueViewSet(BaseViewSet):
+class IssueCustomFieldValueViewSet(GuestIssueScopeMixin, BaseViewSet):
     permission_classes = [ProjectEntityPermission]
     model = IssueCustomFieldValue
     serializer_class = IssueCustomFieldValueSerializer

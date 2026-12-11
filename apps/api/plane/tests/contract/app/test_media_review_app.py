@@ -244,7 +244,7 @@ class TestMediaReviewComments:
 
     def test_guest_comments_only_on_own_issue_unless_project_shows_all(self, issue, video, workspace, project):
         guest, guest_user = _member_client(workspace, project, 5, "cliente-rev2@plane.so")
-        _create(guest, issue, expected=status.HTTP_400_BAD_REQUEST, asset=str(video.id), timecode=1, text="x")
+        _create(guest, issue, expected=status.HTTP_403_FORBIDDEN, asset=str(video.id), timecode=1, text="x")
 
         project.guest_view_all_features = True
         project.save()

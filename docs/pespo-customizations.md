@@ -579,7 +579,7 @@ conversão. O desligamento do Clapshot na VPS está no `pespo-infra` (`docs/depl
   - Sem soft delete: apagar leva as respostas.
 - **API:** `…/issues/<id>/media-review/comments/` (GET de todas as versões, POST) e `…/comments/<pk>/` (PATCH
   `text`/`resolved`, DELETE), em `app/views/issue/media_review.py`.
-  - Convidado comenta só nos itens que criou, a menos que o projeto mostre tudo (`guest_view_all_features`),
+  - Convidado vê e comenta só nos itens que criou, a menos que o projeto mostre tudo (`guest_view_all_features`),
     a mesma regra dos comentários.
   - Editar o texto: só o autor. Resolver: o autor ou membro/admin. Apagar: o autor ou admin.
   - O GET esconde os comentários de anexos excluídos.
@@ -1118,6 +1118,23 @@ entrada no topo de `PESPO_RELEASES`, com a data do deploy, o resumo, as novidade
   `tests/unit/test_google_integrations_client_migration.py`.
 - **Risco de upgrade:** baixo. Se o upstream mexer em `provider/oauth/google.py` não afeta; o
   `provider/oauth/google_calendar.py` é nosso.
+
+---
+
+## Convidado restrito e o que o Hub guarda no item (2026-12-11)
+
+Em projeto sem "ver tudo" (`guest_view_all_features`), o convidado só vê os itens que criou. O que o Hub acrescenta ao item
+segue a mesma regra do detalhe, dos comentários e dos anexos do upstream.
+
+- **Por item:** checklists, recorrência, reuniões (lista, horários e pedido), arquivos do Drive, revisão de mídia, campos
+  personalizados e tempo respondem 403 num item de outra pessoa, em qualquer método.
+- **Por projeto:** `card-extras/` traz só os itens do convidado. No painel de peças, o saldo do contrato conta todas as
+  peças; os totais e os nomes, só as dele.
+- **Não muda** para a equipe nem para o cliente dos projetos criados pelo Hub, que nascem com "ver tudo".
+- **Endpoint novo com `issue_id` na rota e aberto a convidado** precisa herdar `GuestIssueScopeMixin`
+  (`apps/api/plane/app/permissions/guest_issue_scope.py`), antes da view base. Endpoint por projeto filtra por `created_by`.
+- **Testes:** `test_guest_issue_extras_scope_app.py` e, na homologação, `/root/homolog-smoke/smoke_convidado_extras.py`.
+- **Risco de upgrade:** nenhum. São views nossas; o mixin usa `issue_hidden_from_guest`, do upstream.
 
 ---
 

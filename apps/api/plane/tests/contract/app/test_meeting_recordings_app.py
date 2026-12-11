@@ -433,6 +433,7 @@ class TestMeetingBooking:
         assert sunday == []
 
     def test_client_sees_free_slots_and_books(self, workspace, project, issue, host):
+        project.guest_view_all_features = True
         self._enable(project, host)
         guest, guest_user = _client(workspace, project, 5, "cliente@plane.so", display_name="Ana")
         day = _next_weekday()
@@ -475,6 +476,8 @@ class TestMeetingBooking:
         assert taken.status_code == status.HTTP_409_CONFLICT
 
     def test_booking_off_or_without_calendar(self, workspace, project, issue, create_user):
+        project.guest_view_all_features = True
+        project.save()
         guest, _ = _client(workspace, project, 5, "cliente2@plane.so")
         assert guest.get(_url("issue-meeting-slots", issue)).status_code == status.HTTP_403_FORBIDDEN
         project.meeting_booking = booking.clean_booking(

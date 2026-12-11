@@ -122,6 +122,8 @@ class TestRecurrenceRuleApi:
         assert response.status_code == status.HTTP_400_BAD_REQUEST and response.data["code"] == code
 
     def test_guest_reads_but_cannot_save(self, workspace, project, source):
+        project.guest_view_all_features = True
+        project.save(update_fields=["guest_view_all_features"])
         guest = User.objects.create(email="guest-rec@plane.so", username="guest_rec")
         WorkspaceMember.objects.create(workspace=workspace, member=guest, role=5)
         ProjectMember.objects.create(project=project, member=guest, role=5, is_active=True)

@@ -70,6 +70,7 @@ def load_project_issues(project):
         Issue.issue_objects.filter(project=project).values(
             "id",
             "name",
+            "created_by_id",
             "state_id",
             "state__group",
             "state__name",

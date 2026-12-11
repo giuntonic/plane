@@ -13,7 +13,7 @@ from rest_framework.response import Response
 
 # Module imports
 from .. import BaseAPIView
-from plane.app.permissions import allow_permission, ROLE
+from plane.app.permissions import allow_permission, GuestIssueScopeMixin, ROLE
 from plane.app.serializers.issue_checklist import IssueChecklistItemSerializer, IssueChecklistSerializer
 from plane.db.models import Issue, IssueChecklist, IssueChecklistItem, ProjectMember, State, StateGroup
 
@@ -99,7 +99,7 @@ def _next_sort_order(issue, parent, checklist=None):
     return (largest + SORT_ORDER_STEP) if largest is not None else 65535
 
 
-class IssueChecklistItemEndpoint(BaseAPIView):
+class IssueChecklistItemEndpoint(GuestIssueScopeMixin, BaseAPIView):
     """Pespo: subtarefas leves (checklist em árvore) de um item de trabalho. A lista vem
     plana — o frontend monta a árvore pelo ``parent``."""
 
@@ -212,7 +212,7 @@ class IssueChecklistItemDetailEndpoint(BaseAPIView):
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
-class IssueChecklistEndpoint(BaseAPIView):
+class IssueChecklistEndpoint(GuestIssueScopeMixin, BaseAPIView):
     """Pespo: checklists com nome de um item de trabalho. As linhas de cada uma vêm pelo endpoint das
     linhas (campo ``checklist``)."""
 

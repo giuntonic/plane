@@ -18,7 +18,7 @@ from rest_framework.response import Response
 
 # Module imports
 from .. import BaseAPIView
-from plane.app.permissions import allow_permission, ROLE
+from plane.app.permissions import allow_permission, GuestIssueScopeMixin, ROLE
 from plane.app.serializers.media_review import MAX_TEXT, MediaReviewCommentSerializer, clean_drawing
 from plane.bgtasks.issue_activities_task import issue_activity
 from plane.bgtasks.media_review_task import is_video_asset, queue_media_processing
@@ -29,7 +29,6 @@ from plane.db.models import (
     IssueComment,
     MediaRendition,
     MediaReviewComment,
-    Project,
     ProjectMember,
 )
 from plane.settings.storage import S3Storage
@@ -130,7 +129,7 @@ def _number(value, low, high):
     return number
 
 
-class MediaReviewCommentEndpoint(BaseAPIView):
+class MediaReviewCommentEndpoint(GuestIssueScopeMixin, BaseAPIView):
     """Comentários da revisão de um item: todos os anexos (versões) de uma vez."""
 
     def _issue(self, slug, project_id, issue_id, include_archived=False):
@@ -152,13 +151,6 @@ class MediaReviewCommentEndpoint(BaseAPIView):
         issue = self._issue(slug, project_id, issue_id)
         if not issue:
             return Response({"error": "Issue not found"}, status=status.HTTP_404_NOT_FOUND)
-        # Convidado só comenta nos itens que criou, a menos que o projeto mostre tudo (igual aos comentários).
-        if _project_role(request.user, project_id) == ROLE.GUEST.value:
-            project = Project.objects.get(pk=project_id)
-            if not project.guest_view_all_features and issue.created_by_id != request.user.id:
-                return Response(
-                    {"error": "You are not allowed to comment on the issue"}, status=status.HTTP_400_BAD_REQUEST
-                )
 
         data = request.data
         parent = None
@@ -223,7 +215,7 @@ class MediaReviewCommentEndpoint(BaseAPIView):
         return Response(MediaReviewCommentSerializer(review).data, status=status.HTTP_201_CREATED)
 
 
-class MediaReviewCommentDetailEndpoint(BaseAPIView):
+class MediaReviewCommentDetailEndpoint(GuestIssueScopeMixin, BaseAPIView):
     def _review(self, slug, project_id, issue_id, pk):
         return (
             MediaReviewComment.objects.filter(
@@ -333,7 +325,7 @@ def _rendition_data(rendition):
     }
 
 
-class MediaRenditionEndpoint(BaseAPIView):
+class MediaRenditionEndpoint(GuestIssueScopeMixin, BaseAPIView):
     """Estado da conversão dos vídeos do item. Um vídeo que ainda não passou pela conversão (enviado antes
     dela existir, ou por outro caminho) entra na fila aqui."""
 
@@ -352,7 +344,7 @@ class MediaRenditionEndpoint(BaseAPIView):
         return Response(renditions, status=status.HTTP_200_OK)
 
 
-class MediaRenditionFileEndpoint(BaseAPIView):
+class MediaRenditionFileEndpoint(GuestIssueScopeMixin, BaseAPIView):
     @allow_permission([ROLE.ADMIN, ROLE.MEMBER, ROLE.GUEST])
     def get(self, request, slug, project_id, issue_id, asset_id, kind):
         if kind not in RENDITION_FILES:

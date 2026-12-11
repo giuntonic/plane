@@ -18,7 +18,7 @@ from rest_framework.response import Response
 
 # Module imports
 from .. import BaseAPIView
-from plane.app.permissions import allow_permission, ROLE
+from plane.app.permissions import allow_permission, GuestIssueScopeMixin, ROLE
 from plane.app.serializers import IssueAttachmentSerializer
 from plane.app.serializers.google_drive import IssueGoogleDriveFileSerializer
 from plane.app.views.user.google_drive import drive_error_response, get_drive_access_token, not_connected_response
@@ -54,7 +54,7 @@ def _fetch_drive_file(request, file_id):
         return None, drive_error_response(e)
 
 
-class IssueGoogleDriveFileEndpoint(BaseAPIView):
+class IssueGoogleDriveFileEndpoint(GuestIssueScopeMixin, BaseAPIView):
     """Google Drive files linked to a work item (metadata only)."""
 
     @allow_permission([ROLE.ADMIN, ROLE.MEMBER, ROLE.GUEST])
@@ -108,7 +108,7 @@ class IssueGoogleDriveFileEndpoint(BaseAPIView):
         return Response(data, status=status.HTTP_201_CREATED)
 
 
-class IssueGoogleDriveFileDetailEndpoint(BaseAPIView):
+class IssueGoogleDriveFileDetailEndpoint(GuestIssueScopeMixin, BaseAPIView):
     @allow_permission([ROLE.ADMIN], creator=True, model=IssueGoogleDriveFile)
     def delete(self, request, slug, project_id, issue_id, pk):
         drive_file = IssueGoogleDriveFile.objects.filter(
@@ -132,7 +132,7 @@ class IssueGoogleDriveFileDetailEndpoint(BaseAPIView):
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
-class IssueGoogleDriveImportEndpoint(BaseAPIView):
+class IssueGoogleDriveImportEndpoint(GuestIssueScopeMixin, BaseAPIView):
     """Copies a Drive file into Plane as a regular work item attachment
     (Google Docs/Sheets/Slides are exported to PDF/XLSX first). Unlike a
     linked file, the copy is a frozen snapshot but is readable by every

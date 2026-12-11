@@ -157,6 +157,8 @@ class TestEntries:
 @pytest.mark.contract
 class TestClientVisibility:
     def test_guest_sees_only_the_total_when_enabled(self, session_client, issue, workspace, project):
+        project.guest_view_all_features = True
+        project.save()
         session_client.post(_url("project-issue-time-entries", issue), {"duration_seconds": 7200}, format="json")
         guest, _ = _client(workspace, project, 5, "cliente-tempo@plane.so")
         url = _url("project-issue-time-entries", issue)

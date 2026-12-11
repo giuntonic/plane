@@ -16,7 +16,7 @@ from rest_framework.response import Response
 
 # Module imports
 from .. import BaseAPIView
-from plane.app.permissions import allow_permission, ROLE
+from plane.app.permissions import allow_permission, GuestIssueScopeMixin, ROLE
 from plane.db.models import Issue, IssueTimeEntry, Project, ProjectMember
 from plane.utils.time_tracking import entry_seconds, stop_running_entry, total_seconds
 
@@ -80,7 +80,7 @@ def _parse_start(value, duration):
     return moment
 
 
-class IssueTimeEntryEndpoint(BaseAPIView):
+class IssueTimeEntryEndpoint(GuestIssueScopeMixin, BaseAPIView):
     @allow_permission([ROLE.ADMIN, ROLE.MEMBER, ROLE.GUEST])
     def get(self, request, slug, project_id, issue_id):
         issue = _issue(slug, project_id, issue_id)
