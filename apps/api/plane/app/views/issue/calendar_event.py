@@ -21,7 +21,7 @@ from rest_framework.response import Response
 
 # Module imports
 from .. import BaseAPIView
-from plane.app.permissions import allow_permission, ROLE
+from plane.app.permissions import allow_permission, GuestIssueScopeMixin, ROLE
 from plane.bgtasks.issue_activities_task import issue_activity
 from plane.db.models import GoogleCalendarConnection, Issue, IssueAssignee, IssueCalendarEvent
 from plane.utils import google_calendar as gcal
@@ -152,7 +152,7 @@ def _parse_time_input(value, all_day):
     return {"dateTime": parsed.isoformat()}
 
 
-class IssueCalendarEventEndpoint(BaseAPIView):
+class IssueCalendarEventEndpoint(GuestIssueScopeMixin, BaseAPIView):
     """Google Calendar events (meetings) linked to a work item."""
 
     def _get_issue(self, slug, project_id, issue_id):
@@ -391,7 +391,7 @@ class IssueCalendarEventLinkEndpoint(BaseAPIView):
         return Response(_serialize(row, request.user), status=status.HTTP_201_CREATED)
 
 
-class IssueCalendarEventDetailEndpoint(BaseAPIView):
+class IssueCalendarEventDetailEndpoint(GuestIssueScopeMixin, BaseAPIView):
     @allow_permission([ROLE.ADMIN], creator=True, model=IssueCalendarEvent)
     def delete(self, request, slug, project_id, issue_id, pk):
         """Unlinks the meeting. With ?cancel=true and when the requester
@@ -454,7 +454,7 @@ def _booking_issue(slug, project_id, issue_id):
     return issue, config, None
 
 
-class IssueMeetingSlotsEndpoint(BaseAPIView):
+class IssueMeetingSlotsEndpoint(GuestIssueScopeMixin, BaseAPIView):
     """Pespo: horários livres para o "Solicitar reunião" (todas as pessoas que atendem livres ao mesmo tempo)."""
 
     @allow_permission([ROLE.ADMIN, ROLE.MEMBER, ROLE.GUEST])
@@ -492,7 +492,7 @@ class IssueMeetingSlotsEndpoint(BaseAPIView):
         )
 
 
-class IssueMeetingRequestEndpoint(BaseAPIView):
+class IssueMeetingRequestEndpoint(GuestIssueScopeMixin, BaseAPIView):
     """Pespo: o cliente (ou alguém da equipe) marca a reunião num horário livre. O evento nasce na agenda da
     primeira pessoa que atende, com Google Meet, convidando as outras e quem pediu, vinculado ao item."""
 

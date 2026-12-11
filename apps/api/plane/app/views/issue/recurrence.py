@@ -13,7 +13,7 @@ from rest_framework.response import Response
 
 # Module imports
 from .. import BaseAPIView
-from plane.app.permissions import allow_permission, ROLE
+from plane.app.permissions import allow_permission, GuestIssueScopeMixin, ROLE
 from plane.db.models import Issue, IssueRecurrence
 from plane.utils.issue_recurrence import first_next_date, serialize, today_sp
 from plane.utils.recurrence import validate_rule
@@ -23,7 +23,7 @@ def _error(code):
     return Response({"error": code, "code": code}, status=status.HTTP_400_BAD_REQUEST)
 
 
-class IssueRecurrenceEndpoint(BaseAPIView):
+class IssueRecurrenceEndpoint(GuestIssueScopeMixin, BaseAPIView):
     def _issue(self, slug, project_id, issue_id):
         return Issue.issue_objects.filter(workspace__slug=slug, project_id=project_id, pk=issue_id).first()
 

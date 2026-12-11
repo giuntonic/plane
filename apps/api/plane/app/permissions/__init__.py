@@ -27,4 +27,5 @@ from .base import (
     visible_relation_prefetches,
     ROLE,
 )
+from .guest_issue_scope import GuestIssueScopeMixin
 from .page import ProjectPagePermission

@@ -23,11 +23,21 @@ from plane.utils.time_tracking import totals_by_issue
 class ProjectCardExtrasEndpoint(BaseAPIView):
     """``{issue_id: {"checklist": {"done", "total"}, "cover": url, "recurring": true, "time": segundos}}``, só com os
     itens que têm alguma coisa. Itens apagados e arquivados ficam de fora. O tempo só vai para o cliente
-    (convidado) quando o projeto mostra o tempo aos clientes."""
+    (convidado) quando o projeto mostra o tempo aos clientes, e o convidado de projeto sem "ver tudo" só recebe os
+    itens que criou."""
 
     @allow_permission([ROLE.ADMIN, ROLE.MEMBER, ROLE.GUEST])
     def get(self, request, slug, project_id):
+        project = Project.objects.get(workspace__slug=slug, pk=project_id)
+        is_guest = (
+            ProjectMember.objects.filter(project_id=project_id, member=request.user, is_active=True)
+            .values_list("role", flat=True)
+            .first()
+            == ROLE.GUEST.value
+        )
         live = {"issue__deleted_at__isnull": True, "issue__archived_at__isnull": True}
+        if is_guest and not project.guest_view_all_features:
+            live["issue__created_by"] = request.user
         extras = {}
         progress = (
             IssueChecklistItem.objects.filter(workspace__slug=slug, project_id=project_id, **live)
@@ -51,13 +61,7 @@ class ProjectCardExtrasEndpoint(BaseAPIView):
         ).values_list("issue_id", flat=True)
         for issue_id in recurring:
             extras.setdefault(str(issue_id), {})["recurring"] = True
-        is_guest = (
-            ProjectMember.objects.filter(project_id=project_id, member=request.user, is_active=True)
-            .values_list("role", flat=True)
-            .first()
-            == ROLE.GUEST.value
-        )
-        if not is_guest or Project.objects.filter(pk=project_id, time_tracking_client_visible=True).exists():
+        if not is_guest or project.time_tracking_client_visible:
             times = totals_by_issue(Q(workspace__slug=slug, project_id=project_id, **live))
             for issue_id, seconds in times.items():
                 if seconds:

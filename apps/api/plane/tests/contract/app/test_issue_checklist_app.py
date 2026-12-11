@@ -31,6 +31,9 @@ def issue(db, project):
 
 @pytest.fixture
 def guest_client(db, workspace, project):
+    """Cliente num projeto com "ver tudo", como os que o Hub cria (sem isso, ver test_guest_issue_extras_scope_app)."""
+    project.guest_view_all_features = True
+    project.save(update_fields=["guest_view_all_features"])
     guest = User.objects.create(email="guest-checklist@plane.so", username="guest_checklist")
     WorkspaceMember.objects.create(workspace=workspace, member=guest, role=5)
     ProjectMember.objects.create(project=project, member=guest, role=5, is_active=True)

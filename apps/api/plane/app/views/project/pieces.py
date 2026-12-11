@@ -54,6 +54,11 @@ class ProjectPiecesPanelEndpoint(BaseAPIView):
         client, contract_status = _contract_or_status(project.id)
         contract = client["contract"] if client else None
         issues = load_project_issues(project)
+        # O saldo do contrato conta todas as peças; a lista delas, para o convidado sem "ver tudo", só as que
+        # ele criou.
+        visible = issues
+        if not project.guest_view_all_features and _is_guest(request.user, project.id):
+            visible = [issue for issue in issues if issue["created_by_id"] == request.user.id]
         expiring = client["expiring"] if client else None
         return Response(
             {
@@ -64,7 +69,7 @@ class ProjectPiecesPanelEndpoint(BaseAPIView):
                 if expiring and expiring["days_left"] is not None and expiring["days_left"] <= 14
                 else None,
                 "availability": availability(contract, issues),
-                **panel(project, contract, issues),
+                **panel(project, contract, visible),
             },
             status=status.HTTP_200_OK,
         )
