@@ -13,8 +13,9 @@ import { Button } from "@plane/propel/button";
 import type { IIssueDisplayFilterOptions, IIssueDisplayProperties, IWorkspaceView, IIssueFilters } from "@plane/types";
 import { EViewAccess, EIssueLayoutTypes, EIssuesStoreType } from "@plane/types";
 import { Input, TextArea } from "@plane/ui";
-import { getComputedDisplayFilters, getComputedDisplayProperties } from "@plane/utils";
+import { getComputedDisplayFilters, getComputedDisplayProperties, getWorkspaceViewDisplayFilters } from "@plane/utils";
 // components
+import { LayoutDropDown } from "@/components/dropdowns/layout";
 import { DisplayFiltersSelection, FiltersDropdown } from "@/components/issues/issue-layouts/filters";
 import { WorkspaceLevelWorkItemFiltersHOC } from "@/components/work-item-filters/filters-hoc/workspace-level";
 // plane web imports
@@ -123,6 +124,20 @@ export const WorkspaceViewForm = observer(function WorkspaceViewForm(props: Prop
             />
           </div>
           <div className="flex gap-2">
+            {/* Pespo: formato da visão */}
+            <Controller
+              control={control}
+              name="display_filters"
+              render={({ field: { onChange, value } }) => (
+                <LayoutDropDown
+                  onChange={(layout: EIssueLayoutTypes) =>
+                    onChange(getWorkspaceViewDisplayFilters({ ...value, layout }))
+                  }
+                  value={value?.layout ?? EIssueLayoutTypes.SPREADSHEET}
+                  disabledLayouts={[EIssueLayoutTypes.LIST]}
+                />
+              )}
+            />
             {/* display filters dropdown */}
             <Controller
               control={control}
@@ -134,7 +149,11 @@ export const WorkspaceViewForm = observer(function WorkspaceViewForm(props: Prop
                   render={({ field: { onChange: onDisplayPropertiesChange, value: displayProperties } }) => (
                     <FiltersDropdown title={t("common.display")}>
                       <DisplayFiltersSelection
-                        layoutDisplayFiltersOptions={ISSUE_DISPLAY_FILTERS_BY_PAGE.my_issues.layoutOptions.spreadsheet}
+                        layoutDisplayFiltersOptions={
+                          ISSUE_DISPLAY_FILTERS_BY_PAGE.my_issues.layoutOptions[
+                            displayFilters?.layout ?? EIssueLayoutTypes.SPREADSHEET
+                          ]
+                        }
                         displayFilters={displayFilters ?? {}}
                         handleDisplayFiltersUpdate={(updatedDisplayFilter: Partial<IIssueDisplayFilterOptions>) => {
                           onDisplayFiltersChange({

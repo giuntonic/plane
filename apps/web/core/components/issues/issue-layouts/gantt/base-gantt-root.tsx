@@ -56,6 +56,7 @@ export type GanttStoreType =
   | EIssuesStoreType.MODULE
   | EIssuesStoreType.CYCLE
   | EIssuesStoreType.PROJECT_VIEW
+  | EIssuesStoreType.GLOBAL
   | EIssuesStoreType.EPIC;
 
 const checklistService = new IssueChecklistService();
@@ -288,7 +289,7 @@ export const BaseGanttRoot = observer(function BaseGanttRoot(props: IBaseGanttRo
               enableBlockRightResize={canEditBlock}
               enableBlockMove={canEditBlock}
               enableReorder={appliedDisplayFilters?.order_by === "sort_order" && isAllowed && !rows.hasHierarchy}
-              enableAddBlock={(id: string) => isAllowed && !isChecklistRowId(id)}
+              enableAddBlock={canEditBlock}
               enableSelection={isBulkOperationsEnabled && isAllowed}
               quickAdd={quickAdd}
               loadMoreBlocks={loadMoreIssues}

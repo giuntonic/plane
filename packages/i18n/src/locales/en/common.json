@@ -1173,6 +1173,8 @@
     "calendar_card_compact": "Compact",
     "calendar_card_detailed": "Detailed",
     "calendar_sub_items": "{count} sub-items",
+    "project_has_no_state_in_group": "This project has no state in that group. The work item stays where it was.",
+    "member_is_not_in_the_project": "This person is not in the work item's project. Add them to the project first.",
     "filter_shortcut_mine": "My items",
     "filter_shortcut_overdue": "Overdue",
     "filter_shortcut_due_this_week": "Due this week",

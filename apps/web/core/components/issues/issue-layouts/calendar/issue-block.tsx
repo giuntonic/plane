@@ -28,6 +28,7 @@ import { ButtonAvatars } from "@/components/dropdowns/member/avatar";
 import { IssueIdentifier } from "@/components/issues/issue-detail/issue-identifier";
 // local components
 import { WorkItemPreviewCard } from "../../preview-card";
+import { IssueProjectTag } from "../issue-project-tag";
 import type { TRenderQuickActions } from "../list/list-view-types";
 import type { CalendarStoreType } from "./base-calendar-root";
 import { useCalendarDetail } from "./detail-context";
@@ -44,6 +45,7 @@ export const CalendarIssueBlock = observer(
     const { issue, quickActions, isDragging = false, isEpic = false } = props;
     // states
     const [isMenuActive, setIsMenuActive] = useState(false);
+    const [isPreviewOpen, setIsPreviewOpen] = useState(false);
     // refs
     const blockRef = useRef(null);
     const menuActionRef = useRef<HTMLDivElement | null>(null);
@@ -69,6 +71,9 @@ export const CalendarIssueBlock = observer(
       handleRedirection(workspaceSlug?.toString(), peekIssue, isMobile);
 
     useOutsideClickDetector(menuActionRef, () => setIsMenuActive(false));
+
+    // Pespo: a prévia aberta desliga o ponteiro no resto da página, e aí nenhum dia recebe o cartão solto
+    if (isDragging && isPreviewOpen) setIsPreviewOpen(false);
 
     const customActionButton = (
       // CustomMenu renders this inside its own <button>, which already carries the
@@ -103,7 +108,12 @@ export const CalendarIssueBlock = observer(
     });
 
     return (
-      <Popover delay={100} openOnHover>
+      <Popover
+        delay={100}
+        openOnHover
+        open={isPreviewOpen && !isDragging}
+        onOpenChange={(open) => setIsPreviewOpen(open && !isDragging)}
+      >
         <Popover.Button
           className="w-full"
           render={
@@ -138,6 +148,7 @@ export const CalendarIssueBlock = observer(
                         backgroundColor: stateColor,
                       }}
                     />
+                    <IssueProjectTag projectId={issue.project_id} iconOnly />
                     {issue.project_id && (
                       <IssueIdentifier
                         issueId={issue.id}

@@ -7,8 +7,14 @@
 import { useCallback, useMemo, useState } from "react";
 import { observer } from "mobx-react";
 import { useParams } from "next/navigation";
+import { SlidersHorizontal } from "lucide-react";
 // plane imports
-import { EIssueFilterType, ISSUE_DISPLAY_FILTERS_BY_PAGE, DEFAULT_GLOBAL_VIEWS_LIST } from "@plane/constants";
+import {
+  EIssueFilterType,
+  ISSUE_DISPLAY_FILTERS_BY_PAGE,
+  DEFAULT_GLOBAL_VIEWS_LIST,
+  WORKSPACE_VIEW_LAYOUTS,
+} from "@plane/constants";
 import { useTranslation } from "@plane/i18n";
 import { Button } from "@plane/propel/button";
 import { ViewsIcon } from "@plane/propel/icons";
@@ -18,7 +24,12 @@ import { Breadcrumbs, Header, BreadcrumbNavigationSearchDropdown } from "@plane/
 // components
 import { BreadcrumbLink } from "@/components/common/breadcrumb-link";
 import { SwitcherLabel } from "@/components/common/switcher-label";
-import { DisplayFiltersSelection, FiltersDropdown } from "@/components/issues/issue-layouts/filters";
+import {
+  DisplayFiltersSelection,
+  FiltersDropdown,
+  LayoutSelection,
+  MobileLayoutSelection,
+} from "@/components/issues/issue-layouts/filters";
 import { WorkItemFiltersToggle } from "@/components/work-item-filters/filters-toggle";
 import { DefaultWorkspaceViewQuickActions } from "@/components/workspace/views/default-view-quick-action";
 import { CreateUpdateWorkspaceViewModal } from "@/components/workspace/views/modal";
@@ -103,7 +114,8 @@ export const GlobalIssuesHeader = observer(function GlobalIssuesHeader() {
     <>
       <CreateUpdateWorkspaceViewModal isOpen={createViewModal} onClose={() => setCreateViewModal(false)} />
       <Header>
-        <Header.LeftItem>
+        {/* Pespo: no celular o nome encolhe e "Exibir" vira ícone, para os botões caberem na largura da tela */}
+        <Header.LeftItem className="max-md:[&_.truncate]:max-w-[72px]">
           <Breadcrumbs>
             <Breadcrumbs.Item
               component={<BreadcrumbLink label={t("views")} icon={<ViewsIcon className="h-4 w-4 text-tertiary" />} />}
@@ -131,19 +143,44 @@ export const GlobalIssuesHeader = observer(function GlobalIssuesHeader() {
         </Header.LeftItem>
 
         <Header.RightItem className="items-center">
+          {/* Pespo: planilha, kanban, calendário e gantt */}
+          {!isLocked && (
+            <>
+              <div className="hidden md:flex">
+                <LayoutSelection
+                  layouts={WORKSPACE_VIEW_LAYOUTS}
+                  onChange={(layout) => handleDisplayFilters({ layout })}
+                  selectedLayout={activeLayout ?? EIssueLayoutTypes.SPREADSHEET}
+                />
+              </div>
+              <div className="flex md:hidden">
+                <MobileLayoutSelection
+                  layouts={WORKSPACE_VIEW_LAYOUTS}
+                  onChange={(layout) => handleDisplayFilters({ layout })}
+                  activeLayout={activeLayout ?? EIssueLayoutTypes.SPREADSHEET}
+                />
+              </div>
+            </>
+          )}
           {globalViewId && <WorkItemFiltersToggle entityType={EIssuesStoreType.GLOBAL} entityId={globalViewId} />}
           {!isLocked && (
-            <FiltersDropdown title={t("common.display")} placement="bottom-end">
+            <FiltersDropdown
+              title={t("common.display")}
+              miniIcon={<SlidersHorizontal className="size-3.5" />}
+              placement="bottom-end"
+            >
               <DisplayFiltersSelection
                 layoutDisplayFiltersOptions={currentLayoutFilters}
                 displayFilters={issueFilters?.displayFilters ?? {}}
                 handleDisplayFiltersUpdate={handleDisplayFilters}
                 displayProperties={issueFilters?.displayProperties ?? {}}
                 handleDisplayPropertiesUpdate={handleDisplayProperties}
+                // em "Atribuídos" a coluna já é uma pessoa só
+                ignoreGroupedFilters={globalViewId === "assigned" ? ["assignees"] : []}
               />
             </FiltersDropdown>
           )}
-          <Button variant="primary" size="lg" onClick={() => setCreateViewModal(true)}>
+          <Button variant="primary" size="lg" className="max-md:hidden" onClick={() => setCreateViewModal(true)}>
             {t("workspace_views.add_view")}
           </Button>
           <div className="hidden md:block">

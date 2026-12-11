@@ -7,13 +7,17 @@
 import { useTranslation } from "@plane/i18n";
 import { useParams } from "next/navigation";
 import { TOAST_TYPE, setToast } from "@plane/propel/toast";
-import type { EIssuesStoreType, TIssue, TIssueGroupByOptions, TIssueOrderByOptions } from "@plane/types";
+import type { TIssue, TIssueGroupByOptions, TIssueOrderByOptions } from "@plane/types";
+import { EIssuesStoreType } from "@plane/types";
+import { getStateIdForGroup } from "@plane/utils";
 import type { GroupDropLocation } from "@/components/issues/issue-layouts/utils";
 import { handleGroupDragDrop } from "@/components/issues/issue-layouts/utils";
 import { isApprovalBlockedError } from "@/components/issues/piece-approval/helpers";
 import { ISSUE_FILTER_DEFAULT_DATA } from "@/store/issue/helpers/base-issues.store";
 import { useIssueDetail } from "./store/use-issue-detail";
 import { useIssues } from "./store/use-issues";
+import { useMember } from "./store/use-member";
+import { useProjectState } from "./store/use-project-state";
 import { useIssuesActions } from "./use-issues-actions";
 
 type DNDStoreType =
@@ -22,6 +26,7 @@ type DNDStoreType =
   | EIssuesStoreType.CYCLE
   | EIssuesStoreType.PROJECT_VIEW
   | EIssuesStoreType.PROFILE
+  | EIssuesStoreType.GLOBAL
   | EIssuesStoreType.ARCHIVED
   | EIssuesStoreType.WORKSPACE_DRAFT
   | EIssuesStoreType.TEAM
@@ -45,6 +50,18 @@ export const useGroupIssuesDragNDrop = (
   const {
     issues: { getIssueIds, addCycleToIssue, removeCycleFromIssue, changeModulesInIssue },
   } = useIssues(storeType);
+  const { getProjectStates } = useProjectState();
+  const {
+    project: { fetchProjectMembers, getProjectMemberFetchStatus, getProjectMemberIds },
+  } = useMember();
+
+  // Pespo: o servidor descarta, sem avisar, o responsável que não é do projeto (e o item ficaria sem ninguém)
+  const canBeAssignedInProject = async (projectId: string, memberIds: string[]) => {
+    if (!getProjectMemberFetchStatus(projectId) && workspaceSlug)
+      await fetchProjectMembers(workspaceSlug.toString(), projectId);
+    const projectMemberIds = getProjectMemberIds(projectId, false) ?? [];
+    return memberIds.every((memberId) => projectMemberIds.includes(memberId));
+  };
 
   /**
    * update Issue on Drop, checks if modules or cycles are changed and then calls appropriate functions
@@ -69,6 +86,29 @@ export const useGroupIssuesDragNDrop = (
       title: t("toast.error"),
       message: t("ui.error_while_updating_work_item"),
     };
+    // Pespo: a coluna é um grupo de estado; o item recebe o estado equivalente do projeto dele
+    const stateGroupKey = ISSUE_FILTER_DEFAULT_DATA["state_detail.group"];
+    const stateGroup = data[stateGroupKey];
+    if (stateGroup) {
+      const stateId = getStateIdForGroup(getProjectStates(projectId), stateGroup.toString());
+      if (!stateId) {
+        setToast({ ...errorToastProps, message: t("ui.project_has_no_state_in_group") });
+        return;
+      }
+      data.state_id = stateId;
+      delete data[stateGroupKey];
+    }
+
+    // Pespo: com itens de vários projetos na mesma coluna, soltar um card não pode mexer na ordem manual do projeto
+    if (storeType === EIssuesStoreType.GLOBAL) {
+      delete data.sort_order;
+      const newAssigneeIds = issueUpdates[ISSUE_FILTER_DEFAULT_DATA["assignees"]]?.ADD ?? [];
+      if (newAssigneeIds.length > 0 && !(await canBeAssignedInProject(projectId, newAssigneeIds))) {
+        setToast({ ...errorToastProps, message: t("ui.member_is_not_in_the_project") });
+        return;
+      }
+    }
+
     const moduleKey = ISSUE_FILTER_DEFAULT_DATA["module"];
     const cycleKey = ISSUE_FILTER_DEFAULT_DATA["cycle"];
 

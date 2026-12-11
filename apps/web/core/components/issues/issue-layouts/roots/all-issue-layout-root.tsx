@@ -5,15 +5,14 @@
  */
 
 import { useTranslation } from "@plane/i18n";
-import React, { useCallback, useMemo } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { observer } from "mobx-react";
 import { useParams, useSearchParams } from "next/navigation";
 import useSWR from "swr";
 // plane imports
 import { ISSUE_DISPLAY_FILTERS_BY_PAGE } from "@plane/constants";
 import { EmptyStateDetailed } from "@plane/propel/empty-state";
-import type { EIssueLayoutTypes } from "@plane/types";
-import { EIssuesStoreType, STATIC_VIEW_TYPES } from "@plane/types";
+import { EIssueLayoutTypes, EIssuesStoreType, STATIC_VIEW_TYPES } from "@plane/types";
 // assets
 // components
 import { IssuePeekOverview } from "@/components/issues/peek-overview";
@@ -41,12 +40,14 @@ export const AllIssueLayoutRoot = observer(function AllIssueLayoutRoot(props: Pr
   const { workspaceSlug: routerWorkspaceSlug, globalViewId: routerGlobalViewId } = useParams();
   const workspaceSlug = routerWorkspaceSlug ? routerWorkspaceSlug.toString() : undefined;
   const globalViewId = routerGlobalViewId ? routerGlobalViewId.toString() : undefined;
+  // states
+  const [readyViewId, setReadyViewId] = useState<string | undefined>(undefined);
   // search params
   const searchParams = useSearchParams();
   // store hooks
   const {
     issuesFilter: { filters, fetchFilters, updateFilterExpression },
-    issues: { clear, groupedIssueIds, fetchIssues, fetchNextIssues },
+    issues: { clear, fetchIssues, fetchNextIssues },
   } = useIssues(EIssuesStoreType.GLOBAL);
   const { fetchAllGlobalViews, getViewDetailsById } = useGlobalView();
   // Derived values
@@ -95,23 +96,34 @@ export const AllIssueLayoutRoot = observer(function AllIssueLayoutRoot(props: Pr
     { revalidateIfStale: false, revalidateOnFocus: false }
   );
 
-  // Fetch issues
-  const { isLoading: issuesLoading } = useSWR(
-    workspaceSlug && globalViewId ? `WORKSPACE_GLOBAL_VIEW_ISSUES_${workspaceSlug}_${globalViewId}` : null,
-    async () => {
-      if (workspaceSlug && globalViewId) {
-        clear();
-        toggleLoading(true);
-        await fetchFilters(workspaceSlug, globalViewId);
-        await fetchIssues(workspaceSlug, globalViewId, groupedIssueIds ? "mutation" : "init-loader", {
-          canGroup: false,
-          perPageCount: 100,
-        });
+  // Pespo: os filtros vêm primeiro, porque é o formato guardado neles que decide como os itens são buscados
+  const isViewReady = !!globalViewId && readyViewId === globalViewId;
+  useEffect(() => {
+    if (!workspaceSlug || !globalViewId) return;
+    let isStale = false;
+    clear();
+    toggleLoading(true);
+    fetchFilters(workspaceSlug, globalViewId)
+      .catch(() => undefined) // a visão que não existe cai no aviso abaixo
+      .finally(() => {
+        if (isStale) return;
+        setReadyViewId(globalViewId);
         toggleLoading(false);
-      }
-    },
-    { revalidateIfStale: false, revalidateOnFocus: false }
-  );
+      });
+    return () => {
+      isStale = true;
+    };
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [workspaceSlug, globalViewId]);
+
+  // Pespo: só a planilha é buscada aqui; kanban, calendário e gantt buscam os seus itens ao abrir
+  useEffect(() => {
+    if (!workspaceSlug || !globalViewId || !isViewReady || activeLayout !== EIssueLayoutTypes.SPREADSHEET) return;
+    fetchIssues(workspaceSlug, globalViewId, "init-loader", { canGroup: false, perPageCount: 100 }).catch(
+      () => undefined // trocar de visão ou de formato cancela a busca anterior
+    );
+  }, [workspaceSlug, globalViewId, isViewReady, activeLayout, fetchIssues]);
+  const issuesLoading = !isViewReady;
 
   // Empty state
   if (!isLoading && !globalViewsLoading && !issuesLoading && !viewDetails && !isDefaultView) {
@@ -151,18 +163,21 @@ export const AllIssueLayoutRoot = observer(function AllIssueLayoutRoot(props: Pr
           <div className="h-full overflow-hidden bg-surface-1">
             <div className="flex h-full w-full flex-col border-b border-strong">
               {globalWorkItemsFilter && <WorkItemFiltersRow filter={globalWorkItemsFilter} />}
-              <WorkspaceActiveLayout
-                activeLayout={activeLayout}
-                isDefaultView={isDefaultView}
-                isLoading={isLoading}
-                toggleLoading={toggleLoading}
-                workspaceSlug={workspaceSlug}
-                globalViewId={globalViewId}
-                routeFilters={routeFilters}
-                fetchNextPages={fetchNextPages}
-                globalViewsLoading={globalViewsLoading}
-                issuesLoading={issuesLoading}
-              />
+              {/* Pespo: calendário e gantt precisam de uma área com altura própria, abaixo da linha de filtros */}
+              <div className="relative min-h-0 w-full flex-1">
+                <WorkspaceActiveLayout
+                  activeLayout={isViewReady ? activeLayout : EIssueLayoutTypes.SPREADSHEET}
+                  isDefaultView={isDefaultView}
+                  isLoading={isLoading}
+                  toggleLoading={toggleLoading}
+                  workspaceSlug={workspaceSlug}
+                  globalViewId={globalViewId}
+                  routeFilters={routeFilters}
+                  fetchNextPages={fetchNextPages}
+                  globalViewsLoading={globalViewsLoading}
+                  issuesLoading={issuesLoading}
+                />
+              </div>
             </div>
             {/* peek overview */}
             <IssuePeekOverview />

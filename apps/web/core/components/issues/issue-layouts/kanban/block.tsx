@@ -33,6 +33,7 @@ import { useProject } from "@/hooks/store/use-project";
 import useIssuePeekOverviewRedirection from "@/hooks/use-issue-peek-overview-redirection";
 import { usePlatformOS } from "@/hooks/use-platform-os";
 // local components
+import { IssueProjectTag } from "../issue-project-tag";
 import type { TRenderQuickActions } from "../list/list-view-types";
 import { IssueProperties } from "../properties/all-properties";
 import { KanbanCardCover } from "./card-cover";
@@ -58,6 +59,8 @@ interface IssueDetailsBlockProps {
   cardRef: React.RefObject<HTMLElement | null>;
   issue: TIssue;
   displayProperties: IIssueDisplayProperties | undefined;
+  /** falso quando a coluna já é o projeto do item */
+  showProject: boolean;
   updateIssue: ((projectId: string | null, issueId: string, data: Partial<TIssue>) => Promise<void>) | undefined;
   quickActions: TRenderQuickActions;
   isReadOnly: boolean;
@@ -65,7 +68,16 @@ interface IssueDetailsBlockProps {
 }
 
 const KanbanIssueDetailsBlock = observer(function KanbanIssueDetailsBlock(props: IssueDetailsBlockProps) {
-  const { cardRef, issue, updateIssue, quickActions, isReadOnly, displayProperties, isEpic = false } = props;
+  const {
+    cardRef,
+    issue,
+    updateIssue,
+    quickActions,
+    isReadOnly,
+    displayProperties,
+    showProject,
+    isEpic = false,
+  } = props;
   // refs
   const menuActionRef = useRef<HTMLDivElement | null>(null);
   // states
@@ -98,6 +110,7 @@ const KanbanIssueDetailsBlock = observer(function KanbanIssueDetailsBlock(props:
     <>
       {/* Pespo: capa do card (anexo de imagem do item) */}
       <KanbanCardCover issueId={issue.id} projectId={issue.project_id} />
+      {showProject && <IssueProjectTag projectId={issue.project_id} className="pr-6" />}
       <div className="relative">
         {issue.project_id && (
           <IssueIdentifier
@@ -287,6 +300,7 @@ export const KanbanIssueBlock = observer(function KanbanIssueBlock(props: IssueB
               cardRef={cardRef}
               issue={issue}
               displayProperties={displayProperties}
+              showProject={groupId !== issue.project_id}
               updateIssue={updateIssue}
               quickActions={quickActions}
               isReadOnly={!canEditIssueProperties}

@@ -27,6 +27,7 @@ import useIssuePeekOverviewRedirection from "@/hooks/use-issue-peek-overview-red
 import { usePlatformOS } from "@/hooks/use-platform-os";
 // local imports
 import { WorkItemPreviewCard } from "../../preview-card";
+import { IssueProjectTag } from "../issue-project-tag";
 import { getBlockViewDetails } from "../utils";
 import type { GanttStoreType } from "./base-gantt-root";
 
@@ -164,6 +165,7 @@ export const IssueGanttSidebarBlock = observer(function IssueGanttSidebarBlock(p
       disabled={!!issueDetails?.tempId}
     >
       <div className="relative flex h-full w-full cursor-pointer items-center gap-2">
+        <IssueProjectTag projectId={issueDetails?.project_id} iconOnly />
         {issueDetails?.project_id && (
           <IssueIdentifier
             issueId={issueDetails.id}
