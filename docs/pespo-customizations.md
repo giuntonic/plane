@@ -1121,6 +1121,23 @@ entrada no topo de `PESPO_RELEASES`, com a data do deploy, o resumo, as novidade
 
 ---
 
+## Histórico de versões das páginas volta a gravar (2026-12-11)
+
+O painel "Info › Histórico de versões" das páginas ficava sempre vazio. A tarefa `track_page_version`
+(`apps/api/plane/bgtasks/page_version_task.py`) ainda lia `page.description`, que o upstream renomeou para
+`description_json` (#8230), e o erro só ia para o log do worker. No upstream o defeito continua em 11/12.
+
+- **O que muda:** cada edição passa a guardar uma versão, com autor e horário. Edições da mesma pessoa em até 10 minutos
+  ficam numa versão só, e cada página guarda as 20 mais recentes.
+- **Quem vê:** quem pode ler a página, inclusive o convidado em projeto com "ver tudo". Restaurar, só quem pode editar.
+- **Limites:** a lista começa na primeira edição depois do deploy, e o texto de antes dela não é guardado. Restaurar
+  menos de 10 minutos depois de editar, com a mesma conta, substitui a versão dessa edição.
+- **Testes:** `tests/unit/bg_tasks/test_page_version_task.py` e `tests/contract/app/test_page_version_history_app.py`.
+- **Deploy:** só a imagem da api, que também é a dos workers (quem grava é o `bgworker`). Sem migration.
+- **Risco de upgrade:** nenhum. Se o upstream corrigir, ficar com a versão dele.
+
+---
+
 ## Edição ao vivo, editor e login por código (segurança do upstream, resto do lote 2, 2026-12-10)
 
 Treze correções do upstream por `git cherry-pick -x` e dois ajustes do Hub. A lista, os conflitos e a ordem do deploy estão
