@@ -21,8 +21,6 @@ import { DateRangeDropdown } from "@/components/dropdowns/date-range";
 import { useCycle } from "@/hooks/store/use-cycle";
 import { useUserPermissions } from "@/hooks/store/user";
 import { useTimeZoneConverter } from "@/hooks/use-timezone-converter";
-// services
-import { CycleService } from "@/services/cycle.service";
 
 type Props = {
   workspaceSlug: string;
@@ -37,7 +35,6 @@ const defaultValues: Partial<ICycle> = {
   end_date: null,
 };
 
-const cycleService = new CycleService();
 
 export const CycleSidebarHeader = observer(function CycleSidebarHeader(props: Props) {
   const { workspaceSlug, projectId, cycleDetails, handleClose, isArchived = false } = props;
@@ -72,46 +69,19 @@ export const CycleSidebarHeader = observer(function CycleSidebarHeader(props: Pr
       });
   }, [cycleDetails, reset]);
 
-  const dateChecker = async (payload: any) => {
-    try {
-      const res = await cycleService.cycleDateCheck(workspaceSlug, projectId, payload);
-      return res.status;
-    } catch (_err) {
-      return false;
-    }
-  };
-
   const handleDateChange = async (startDate: Date | undefined, endDate: Date | undefined) => {
-    let isDateValid = false;
-
     const payload = {
       start_date: renderFormattedPayloadDate(startDate) || null,
       end_date: renderFormattedPayloadDate(endDate) || null,
     };
 
-    if (payload?.start_date && payload.end_date) {
-      isDateValid = await dateChecker({
-        ...payload,
-        cycle_id: cycleDetails.id,
-      });
-    } else {
-      isDateValid = true;
-    }
-    if (isDateValid) {
-      submitChanges(payload);
-      setToast({
-        type: TOAST_TYPE.SUCCESS,
-        title: t("project_cycles.action.update.success.title"),
-        message: t("project_cycles.action.update.success.description"),
-      });
-    } else {
-      setToast({
-        type: TOAST_TYPE.ERROR,
-        title: t("project_cycles.action.update.failed.title"),
-        message: t("project_cycles.action.update.error.already_exists"),
-      });
-    }
-    return isDateValid;
+    submitChanges(payload);
+    setToast({
+      type: TOAST_TYPE.SUCCESS,
+      title: t("project_cycles.action.update.success.title"),
+      message: t("project_cycles.action.update.success.description"),
+    });
+    return true;
   };
 
   const isEditingAllowed = allowPermissions(

@@ -61,7 +61,7 @@ from plane.utils.cycle_transfer_issues import transfer_cycle_issues
 from plane.utils.cycle_transfer_modules import apply_module_transfers
 from .. import BaseAPIView, BaseViewSet
 from plane.bgtasks.webhook_task import model_activity
-from plane.utils.timezone_converter import convert_to_utc, user_timezone_converter
+from plane.utils.timezone_converter import user_timezone_converter
 
 
 class CycleViewSet(BaseViewSet):
@@ -527,38 +527,15 @@ class CycleDateCheckEndpoint(BaseAPIView):
     def post(self, request, slug, project_id):
         start_date = request.data.get("start_date", False)
         end_date = request.data.get("end_date", False)
-        cycle_id = request.data.get("cycle_id")
         if not start_date or not end_date:
             return Response(
                 {"error": "Start date and end date both are required"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        start_date = convert_to_utc(date=str(start_date), project_id=project_id, is_start_date=True)
-        end_date = convert_to_utc(
-            date=str(end_date),
-            project_id=project_id,
-        )
-
-        # Check if any cycle intersects in the given interval
-        cycles = Cycle.objects.filter(
-            Q(workspace__slug=slug)
-            & Q(project_id=project_id)
-            & (
-                Q(start_date__lte=start_date, end_date__gte=start_date)
-                | Q(start_date__lte=end_date, end_date__gte=end_date)
-                | Q(start_date__gte=start_date, end_date__lte=end_date)
-            )
-        ).exclude(pk=cycle_id)
-        if cycles.exists():
-            return Response(
-                {
-                    "error": "You have a cycle already on the given dates, if you want to create a draft cycle you can do that by removing dates",  # noqa: E501
-                    "status": False,
-                }
-            )
-        else:
-            return Response({"status": True}, status=status.HTTP_200_OK)
+        # Cycles may overlap in the same project, so there is no interval conflict to report.
+        # The endpoint is kept so older clients that still call it keep working.
+        return Response({"status": True}, status=status.HTTP_200_OK)
 
 
 class CycleFavoriteViewSet(BaseViewSet):

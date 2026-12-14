@@ -25,15 +25,14 @@ export interface ICyclesView {
 export const CyclesView = observer(function CyclesView(props: ICyclesView) {
   const { workspaceSlug, projectId } = props;
   // store hooks
-  const { getFilteredCycleIds, getFilteredCompletedCycleIds, loader, currentProjectActiveCycleId } = useCycle();
+  const { getFilteredCycleIds, getFilteredCompletedCycleIds, loader, currentProjectActiveCycleIds } = useCycle();
   const { searchQuery } = useCycleFilter();
   const { t } = useTranslation();
   // derived values
   const filteredCycleIds = getFilteredCycleIds(projectId, false);
   const filteredCompletedCycleIds = getFilteredCompletedCycleIds(projectId);
-  const filteredUpcomingCycleIds = (filteredCycleIds ?? []).filter(
-    (cycleId) => cycleId !== currentProjectActiveCycleId
-  );
+  const activeCycleIdSet = new Set(currentProjectActiveCycleIds);
+  const filteredUpcomingCycleIds = (filteredCycleIds ?? []).filter((cycleId) => !activeCycleIdSet.has(cycleId));
 
   if (loader || !filteredCycleIds) return <CycleModuleListLayoutLoader />;
 

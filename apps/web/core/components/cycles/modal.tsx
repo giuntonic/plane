@@ -9,7 +9,7 @@ import { mutate } from "swr";
 // types
 import { useTranslation } from "@plane/i18n";
 import { TOAST_TYPE, setToast } from "@plane/propel/toast";
-import type { CycleDateCheckData, ICycle, TCycleTabOptions } from "@plane/types";
+import type { ICycle, TCycleTabOptions } from "@plane/types";
 import { EIssuesStoreType } from "@plane/types";
 // ui
 import { EModalPosition, EModalWidth, ModalCore } from "@plane/ui";
@@ -23,8 +23,6 @@ import { useProject } from "@/hooks/store/use-project";
 import useKeypress from "@/hooks/use-keypress";
 import useLocalStorage from "@/hooks/use-local-storage";
 import { usePlatformOS } from "@/hooks/use-platform-os";
-// services
-import { CycleService } from "@/services/cycle.service";
 // local imports
 import { CycleForm } from "./form";
 
@@ -36,8 +34,6 @@ type CycleModalProps = {
   projectId: string;
 };
 
-// services
-const cycleService = new CycleService();
 
 export function CycleCreateUpdateModal(props: CycleModalProps) {
   const { isOpen, handleClose, data, workspaceSlug, projectId } = props;
@@ -113,17 +109,6 @@ export function CycleCreateUpdateModal(props: CycleModalProps) {
       });
   };
 
-  const dateChecker = async (targetProjectId: string, payload: CycleDateCheckData) => {
-    let status = false;
-
-    // oxlint-disable-next-line promise/always-return
-    await cycleService.cycleDateCheck(workspaceSlug, targetProjectId, payload).then((res) => {
-      status = res.status;
-    });
-
-    return status;
-  };
-
   const handleFormSubmit = async (formData: Partial<ICycle>) => {
     if (!workspaceSlug || !projectId) return;
 
@@ -133,47 +118,15 @@ export function CycleCreateUpdateModal(props: CycleModalProps) {
       end_date: renderFormattedPayloadDate(formData.end_date) ?? null,
     };
 
-    let isDateValid: boolean = true;
-
-    if (payload.start_date && payload.end_date) {
-      if (data?.id) {
-        // Update existing cycle - only check dates if they've changed
-        const originalStartDate = renderFormattedPayloadDate(data.start_date) ?? null;
-        const originalEndDate = renderFormattedPayloadDate(data.end_date) ?? null;
-        const hasDateChanged = payload.start_date !== originalStartDate || payload.end_date !== originalEndDate;
-
-        if (hasDateChanged) {
-          isDateValid = await dateChecker(projectId, {
-            start_date: payload.start_date,
-            end_date: payload.end_date,
-            cycle_id: data.id,
-          });
-        }
-      } else {
-        // Create new cycle - always check dates
-        isDateValid = await dateChecker(projectId, {
-          start_date: payload.start_date,
-          end_date: payload.end_date,
-        });
-      }
-    }
-
-    if (isDateValid) {
-      if (data?.id) await handleUpdateCycle(data.id, payload);
-      else {
-        // oxlint-disable-next-line promise/always-return
-        await handleCreateCycle(payload).then(() => {
-          setCycleTab("all");
-        });
-      }
-      template.clear();
-      handleClose();
-    } else
-      setToast({
-        type: TOAST_TYPE.ERROR,
-        title: t("toast.error"),
-        message: t("ui.you_already_have_a_cycle_on_the"),
+    if (data?.id) await handleUpdateCycle(data.id, payload);
+    else {
+      // oxlint-disable-next-line promise/always-return
+      await handleCreateCycle(payload).then(() => {
+        setCycleTab("all");
       });
+    }
+    template.clear();
+    handleClose();
   };
 
   useEffect(() => {
