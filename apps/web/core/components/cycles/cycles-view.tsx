@@ -31,9 +31,8 @@ export const CyclesView = observer(function CyclesView(props: ICyclesView) {
   // derived values
   const filteredCycleIds = getFilteredCycleIds(projectId, false);
   const filteredCompletedCycleIds = getFilteredCompletedCycleIds(projectId);
-  const filteredUpcomingCycleIds = (filteredCycleIds ?? []).filter(
-    (cycleId) => !currentProjectActiveCycleIds.includes(cycleId)
-  );
+  const activeCycleIdSet = new Set(currentProjectActiveCycleIds);
+  const filteredUpcomingCycleIds = (filteredCycleIds ?? []).filter((cycleId) => !activeCycleIdSet.has(cycleId));
 
   if (loader || !filteredCycleIds) return <CycleModuleListLayoutLoader />;
 
