@@ -44,6 +44,7 @@ export interface ICycleStore {
   currentProjectCompletedCycleIds: string[] | null;
   currentProjectIncompleteCycleIds: string[] | null;
   currentProjectActiveCycleId: string | null;
+  currentProjectActiveCycleIds: string[];
   currentProjectArchivedCycleIds: string[] | null;
   currentProjectActiveCycle: ICycle | null;
 
@@ -128,6 +129,7 @@ export class CycleStore implements ICycleStore {
       currentProjectCompletedCycleIds: computed,
       currentProjectIncompleteCycleIds: computed,
       currentProjectActiveCycleId: computed,
+      currentProjectActiveCycleIds: computed,
       currentProjectArchivedCycleIds: computed,
       currentProjectActiveCycle: computed,
 
@@ -220,6 +222,20 @@ export class CycleStore implements ICycleStore {
         this.cycleMap?.[cycleId]?.status?.toLowerCase() === "current"
     );
     return activeCycle || null;
+  }
+
+  /**
+   * returns the ids of all cycles in progress for a project (cycles may overlap)
+   */
+  get currentProjectActiveCycleIds() {
+    const projectId = this.rootStore.router.projectId;
+    if (!projectId) return [];
+    return sortBy(
+      Object.values(this.cycleMap ?? {}).filter(
+        (c) => c.project_id === projectId && !c.archived_at && c.status?.toLowerCase() === "current"
+      ),
+      [(c) => c.sort_order]
+    ).map((c) => c.id);
   }
 
   /**

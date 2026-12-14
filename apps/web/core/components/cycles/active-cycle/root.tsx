@@ -97,18 +97,13 @@ const ActiveCyclesComponent = observer(function ActiveCyclesComponent({
   );
 });
 
-export const ActiveCycleRoot = observer(function ActiveCycleRoot(props: IActiveCycleDetails) {
-  const { workspaceSlug, projectId, cycleId: propsCycleId, showHeader = true } = props;
-  // theme hook
-  const { resolvedTheme } = useTheme();
-  // plane hooks
-  const { t } = useTranslation();
-  // store hooks
-  const { currentProjectActiveCycleId } = useCycle();
-  // derived values
-  const cycleId = propsCycleId ?? currentProjectActiveCycleId;
-  const activeCycleResolvedPath = resolvedTheme === "light" ? lightActiveCycleAsset : darkActiveCycleAsset;
-  // fetch cycle details
+const ActiveCycleItem = observer(function ActiveCycleItem(props: {
+  workspaceSlug: string;
+  projectId: string;
+  cycleId: string | null;
+  activeCycleResolvedPath: string;
+}) {
+  const { workspaceSlug, projectId, cycleId, activeCycleResolvedPath } = props;
   const {
     handleFiltersUpdate,
     cycle: activeCycle,
@@ -116,39 +111,62 @@ export const ActiveCycleRoot = observer(function ActiveCycleRoot(props: IActiveC
   } = useCyclesDetails({ workspaceSlug, projectId, cycleId });
 
   return (
-    <>
-      {showHeader ? (
-        <Disclosure as="div" className="flex flex-shrink-0 flex-col" defaultOpen>
-          {({ open }) => (
-            <>
-              <Disclosure.Button className="sticky top-0 z-[2] w-full flex-shrink-0 cursor-pointer border-b border-subtle bg-layer-1">
-                <CycleListGroupHeader title={t("project_cycles.active_cycle.label")} type="current" isExpanded={open} />
-              </Disclosure.Button>
-              <Disclosure.Panel>
-                <ActiveCyclesComponent
-                  cycleId={cycleId}
-                  activeCycle={activeCycle}
-                  activeCycleResolvedPath={activeCycleResolvedPath}
-                  workspaceSlug={workspaceSlug}
-                  projectId={projectId}
-                  handleFiltersUpdate={handleFiltersUpdate}
-                  cycleIssueDetails={cycleIssueDetails}
-                />
-              </Disclosure.Panel>
-            </>
-          )}
-        </Disclosure>
-      ) : (
-        <ActiveCyclesComponent
-          cycleId={cycleId}
-          activeCycle={activeCycle}
-          activeCycleResolvedPath={activeCycleResolvedPath}
-          workspaceSlug={workspaceSlug}
-          projectId={projectId}
-          handleFiltersUpdate={handleFiltersUpdate}
-          cycleIssueDetails={cycleIssueDetails}
-        />
+    <ActiveCyclesComponent
+      cycleId={cycleId}
+      activeCycle={activeCycle}
+      activeCycleResolvedPath={activeCycleResolvedPath}
+      workspaceSlug={workspaceSlug}
+      projectId={projectId}
+      handleFiltersUpdate={handleFiltersUpdate}
+      cycleIssueDetails={cycleIssueDetails}
+    />
+  );
+});
+
+export const ActiveCycleRoot = observer(function ActiveCycleRoot(props: IActiveCycleDetails) {
+  const { workspaceSlug, projectId, cycleId: propsCycleId, showHeader = true } = props;
+  // theme hook
+  const { resolvedTheme } = useTheme();
+  // plane hooks
+  const { t } = useTranslation();
+  // store hooks
+  const { currentProjectActiveCycleIds } = useCycle();
+  // derived values: several cycles can be in progress at the same time
+  const cycleIds: (string | null)[] = propsCycleId
+    ? [propsCycleId]
+    : currentProjectActiveCycleIds.length > 0
+      ? currentProjectActiveCycleIds
+      : [null];
+  const activeCycleResolvedPath = resolvedTheme === "light" ? lightActiveCycleAsset : darkActiveCycleAsset;
+
+  const items = cycleIds.map((id) => (
+    <ActiveCycleItem
+      key={id ?? "empty"}
+      workspaceSlug={workspaceSlug}
+      projectId={projectId}
+      cycleId={id}
+      activeCycleResolvedPath={activeCycleResolvedPath}
+    />
+  ));
+
+  if (!showHeader) return <>{items}</>;
+
+  return (
+    <Disclosure as="div" className="flex flex-shrink-0 flex-col" defaultOpen>
+      {({ open }) => (
+        <>
+          <Disclosure.Button className="sticky top-0 z-[2] w-full flex-shrink-0 cursor-pointer border-b border-subtle bg-layer-1">
+            <CycleListGroupHeader
+              title={t("project_cycles.active_cycle.label")}
+              type="current"
+              isExpanded={open}
+              count={currentProjectActiveCycleIds.length}
+              showCount={currentProjectActiveCycleIds.length > 1}
+            />
+          </Disclosure.Button>
+          <Disclosure.Panel>{items}</Disclosure.Panel>
+        </>
       )}
-    </>
+    </Disclosure>
   );
 });
