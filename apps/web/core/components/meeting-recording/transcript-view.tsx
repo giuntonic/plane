@@ -47,7 +47,7 @@ function Highlighted({ text, query }: { text: string; query: string }) {
 }
 
 // Quem falou nos trechos "Participantes": a gravação junta todas as vozes da aba numa faixa só, então a equipe
-// dá o nome na revisão. O nome vale para o trecho clicado, ou para todos os que ainda não têm nome.
+// dá o nome na revisão. O nome vale para o trecho clicado, ou para ele e todos os que ainda não têm nome.
 function SpeakerName(props: { reference: TRef; recording: TMeetingRecordingDetail; index: number }) {
   const { reference, recording, index } = props;
   const { t } = useTranslation();
@@ -128,7 +128,7 @@ function SpeakerName(props: { reference: TRef; recording: TMeetingRecordingDetai
         <button
           type="button"
           disabled={busy}
-          onClick={() => void save(unnamed())}
+          onClick={() => void save({ ...unnamed(), [String(index)]: value.trim() })}
           className="rounded-sm px-1.5 py-0.5 text-body-xs-regular text-secondary hover:bg-layer-transparent-hover"
         >
           {t("meeting_recording.transcript.name_apply_all")}
