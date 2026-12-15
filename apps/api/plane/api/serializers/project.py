@@ -241,6 +241,12 @@ class ProjectSerializer(BaseSerializer):
             "cover_image_url",
         ]
 
+    def to_representation(self, instance):
+        # Pespo: o documento de atas é só do app; a API pública não precisa dele
+        data = super().to_representation(instance)
+        data.pop("meeting_minutes_doc_id", None)
+        return data
+
     def validate(self, data):
         project_name = data.get("name", None)
         project_identifier = data.get("identifier", None)

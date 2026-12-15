@@ -59,10 +59,17 @@ function FeaturesMeetingsSettingsPage({ params }: Route.ComponentProps) {
   const { currentProjectDetails, updateProject } = useProject();
   const [config, setConfig] = useState<TMeetingBooking>(DEFAULTS);
   const [isSaving, setIsSaving] = useState(false);
+  // Pespo: documento corrido de atas (link do Google Docs); vazio = a ata fica só no Hub
+  const [minutesDoc, setMinutesDoc] = useState("");
 
   useEffect(() => {
     setConfig({ ...DEFAULTS, ...currentProjectDetails?.meeting_booking });
   }, [currentProjectDetails?.meeting_booking]);
+
+  useEffect(() => {
+    const id = currentProjectDetails?.meeting_minutes_doc_id;
+    setMinutesDoc(id ? `https://docs.google.com/document/d/${id}/edit` : "");
+  }, [currentProjectDetails?.meeting_minutes_doc_id]);
 
   const pageTitle = currentProjectDetails?.name
     ? `${currentProjectDetails?.name} ${t("settings").toLowerCase()} - ${t("project_settings.features.meetings.short_title")}`
@@ -81,7 +88,10 @@ function FeaturesMeetingsSettingsPage({ params }: Route.ComponentProps) {
     }
     setIsSaving(true);
     try {
-      await updateProject(workspaceSlug, projectId, { meeting_booking: config });
+      await updateProject(workspaceSlug, projectId, {
+        meeting_booking: config,
+        meeting_minutes_doc_id: minutesDoc.trim(),
+      });
       setToast({ type: TOAST_TYPE.SUCCESS, title: t("project_settings.features.meetings.saved") });
     } catch {
       setToast({ type: TOAST_TYPE.ERROR, title: t("toast.error"), message: t("common.something_went_wrong") });
@@ -219,6 +229,18 @@ function FeaturesMeetingsSettingsPage({ params }: Route.ComponentProps) {
               />
             </Field>
           </div>
+
+          <Field
+            label={t("project_settings.features.meetings.minutes_doc")}
+            hint={t("project_settings.features.meetings.minutes_doc_hint")}
+          >
+            <input
+              className={cn(inputClass, "w-full")}
+              value={minutesDoc}
+              placeholder="https://docs.google.com/document/d/…"
+              onChange={(event) => setMinutesDoc(event.target.value)}
+            />
+          </Field>
 
           <div>
             <Button variant="primary" onClick={() => void save()} loading={isSaving} disabled={isSaving}>
