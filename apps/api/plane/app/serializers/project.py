@@ -13,6 +13,7 @@ from .base import BaseSerializer, DynamicBaseSerializer
 from django.db.models import Max
 from plane.app.serializers.workspace import WorkspaceLiteSerializer
 from plane.app.serializers.user import UserLiteSerializer, UserAdminLiteSerializer
+from plane.app.permissions import ROLE
 from plane.utils.google_docs import doc_id_from
 from plane.utils.google_drive import is_valid_drive_id
 from plane.utils.client_notices import clean_client_notices
@@ -32,6 +33,18 @@ from plane.utils.content_validator import (
     validate_html_content,
 )
 
+
+
+TEAM_ONLY_PROJECT_FIELDS = ("meeting_minutes_doc_id",)
+
+
+def hide_team_only_fields(data, member_role):
+    """Pespo: o documento de atas é da equipe. Quem não é admin nem membro do projeto (o cliente convidado, ou
+    quem só enxerga o projeto) não recebe o id dele."""
+    if (member_role or 0) < ROLE.MEMBER.value:
+        for field in TEAM_ONLY_PROJECT_FIELDS:
+            data.pop(field, None)
+    return data
 
 class ProjectSerializer(BaseSerializer):
     workspace_detail = WorkspaceLiteSerializer(source="workspace", read_only=True)
@@ -217,6 +230,9 @@ class ProjectListSerializer(DynamicBaseSerializer):
         max_sequence = IssueSequence.objects.filter(project_id=obj.id).aggregate(max_seq=Max("sequence"))["max_seq"]
         return (max_sequence + 1) if max_sequence else 1
 
+    def to_representation(self, instance):
+        return hide_team_only_fields(super().to_representation(instance), getattr(instance, "member_role", None))
+
     class Meta:
         model = Project
         fields = "__all__"
@@ -230,6 +246,9 @@ class ProjectDetailSerializer(BaseSerializer):
     sort_order = serializers.FloatField(read_only=True)
     member_role = serializers.IntegerField(read_only=True)
     anchor = serializers.CharField(read_only=True)
+
+    def to_representation(self, instance):
+        return hide_team_only_fields(super().to_representation(instance), getattr(instance, "member_role", None))
 
     class Meta:
         model = Project

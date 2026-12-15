@@ -612,3 +612,20 @@ class TestMinutesDoc:
             done = self._publish(session_client, issue, create_user, doc)
         assert done.data["drive"] == {"status": "ok", "url": "https://d"}
         assert up.call_args.args[0] == "tok" and up.call_args.args[1] == doc
+
+
+class TestMinutesDocVisibility:
+    DOC = "1Q2nspj7T6RMPRqUZqbSIpP290LpqDJ5kZe7oPswwbig"
+
+    @mock.patch("plane.app.views.project.base.recent_visited_task")
+    def test_only_the_team_sees_the_minutes_doc(self, _recent, session_client, workspace, project):
+        project.meeting_minutes_doc_id = self.DOC
+        project.save(update_fields=["meeting_minutes_doc_id"])
+        guest, _ = _client(workspace, project, 5, "cliente@plane.so")
+        base = f"/api/workspaces/{workspace.slug}/projects/"
+        for client, sees in ((session_client, True), (guest, False)):
+            listed = next(item for item in client.get(base).data if str(item["id"]) == str(project.id))
+            one = client.get(f"{base}{project.id}/").data
+            assert ("meeting_minutes_doc_id" in listed) is sees
+            assert ("meeting_minutes_doc_id" in one) is sees
+        assert session_client.get(f"{base}{project.id}/").data["meeting_minutes_doc_id"] == self.DOC

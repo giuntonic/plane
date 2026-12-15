@@ -23,6 +23,7 @@ from plane.app.serializers import (
     ProjectSerializer,
 )
 from plane.app.serializers.favorite import get_favorite_entities
+from plane.app.serializers.project import hide_team_only_fields
 from plane.app.views.base import BaseAPIView, BaseViewSet
 from plane.bgtasks.recent_visited_task import recent_visited_task
 from plane.bgtasks.webhook_task import model_activity, webhook_activity
@@ -228,7 +229,9 @@ class ProjectViewSet(BaseViewSet):
                 )
                 | Q(network=2)
             )
-        return Response(projects, status=status.HTTP_200_OK)
+        return Response(
+            [hide_team_only_fields(row, row.get("member_role")) for row in projects], status=status.HTTP_200_OK
+        )
 
     @allow_permission(allowed_roles=[ROLE.ADMIN, ROLE.MEMBER, ROLE.GUEST], level="WORKSPACE")
     def retrieve(self, request, slug, pk):
