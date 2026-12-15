@@ -13,6 +13,7 @@ from .base import BaseSerializer, DynamicBaseSerializer
 from django.db.models import Max
 from plane.app.serializers.workspace import WorkspaceLiteSerializer
 from plane.app.serializers.user import UserLiteSerializer, UserAdminLiteSerializer
+from plane.utils.google_docs import doc_id_from
 from plane.utils.google_drive import is_valid_drive_id
 from plane.utils.client_notices import clean_client_notices
 from plane.utils.meeting_booking import clean_booking
@@ -86,6 +87,15 @@ class ProjectSerializer(BaseSerializer):
         if value and not is_valid_drive_id(value):
             raise serializers.ValidationError(detail="INVALID_GOOGLE_DRIVE_FOLDER")
         return value or ""
+
+    def validate_meeting_minutes_doc_id(self, value):
+        # Pespo: link do Google Docs (ou o id) do documento de atas; vazio tira o envio.
+        if not value:
+            return ""
+        doc_id = doc_id_from(value)
+        if not doc_id:
+            raise serializers.ValidationError(detail="INVALID_MINUTES_DOC")
+        return doc_id
 
     def validate_cover_image_asset(self, value):
         # Only this project's own cover asset (or null) can be linked

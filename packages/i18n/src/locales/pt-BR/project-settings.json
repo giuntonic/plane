@@ -592,6 +592,8 @@
         "save": "Salvar",
         "saved": "Configuração salva",
         "hosts_required": "Escolha pelo menos uma pessoa e um dia.",
+        "minutes_doc": "Documento de atas",
+        "minutes_doc_hint": "Link do Google Docs onde cada ata publicada entra como uma nova entrada, acima da mais recente. Quem publica precisa ter o Google Drive conectado e poder editar o documento. Vazio: a ata fica só no Hub.",
         "weekday_0": "seg",
         "weekday_1": "ter",
         "weekday_2": "qua",

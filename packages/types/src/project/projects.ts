@@ -39,6 +39,8 @@ export interface IPartialProject {
   /** Pespo: pasta do projeto no Google Drive (documentos criados pelos itens vão para ela). */
   google_drive_folder_id?: string;
   google_drive_folder_name?: string;
+  /** Pespo: documento corrido de atas (Google Docs); publicar a ata acrescenta uma entrada nele. */
+  meeting_minutes_doc_id?: string;
   meeting_booking?: TMeetingBooking;
   /** Pespo: avisos ao cliente por e-mail; vazio = tudo ligado. */
   client_notices?: TClientNotices;

@@ -192,6 +192,7 @@ class ProjectViewSet(BaseViewSet):
             "time_tracking_client_visible",
             "google_drive_folder_id",
             "google_drive_folder_name",
+            "meeting_minutes_doc_id",
             "meeting_booking",
             "client_notices",
             "guest_view_all_features",

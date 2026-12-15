@@ -592,6 +592,8 @@
         "save": "Save",
         "saved": "Settings saved",
         "hosts_required": "Pick at least one host and one day.",
+        "minutes_doc": "Minutes document",
+        "minutes_doc_hint": "Google Docs link where each published set of minutes is added as a new entry above the latest one. Whoever publishes needs Google Drive connected and edit access to the document. Empty: minutes stay in the Hub only.",
         "weekday_0": "Mon",
         "weekday_1": "Tue",
         "weekday_2": "Wed",

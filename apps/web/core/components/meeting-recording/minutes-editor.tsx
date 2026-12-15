@@ -166,6 +166,23 @@ export const MeetingMinutesEditor = observer(function MeetingMinutesEditor({ ref
       void fetchComments(reference.workspaceSlug, reference.projectId, reference.issueId);
       void fetchActivities(reference.workspaceSlug, reference.projectId, reference.issueId);
       setToast({ type: TOAST_TYPE.SUCCESS, title: t("meeting_recording.minutes.published") });
+      // Pespo: a ata também vai para o documento corrido de atas do projeto, se houver; falhar não desfaz a publicação
+      if (detail.drive?.status === "ok") {
+        setToast({ type: TOAST_TYPE.SUCCESS, title: t("meeting_recording.minutes.drive_ok") });
+      } else if (detail.drive) {
+        const known = [
+          "GOOGLE_DRIVE_NOT_CONNECTED",
+          "GOOGLE_DOCS_FORBIDDEN",
+          "GOOGLE_DOCS_DISABLED",
+          "GOOGLE_DOCS_NOT_FOUND",
+        ];
+        const code = known.includes(detail.drive.code) ? detail.drive.code : "GOOGLE_DOCS_ERROR";
+        setToast({
+          type: TOAST_TYPE.WARNING,
+          title: t("meeting_recording.minutes.drive_failed"),
+          message: t(`meeting_recording.minutes.drive_errors.${code}`),
+        });
+      }
     });
 
   const addStep = () => {

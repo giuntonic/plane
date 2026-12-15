@@ -611,7 +611,16 @@
       "client_visible_hint": "Off: only the team sees the minutes.",
       "published": "Minutes published to the work item",
       "published_at": "Published on {date}",
-      "empty_error": "Write the minutes before publishing."
+      "empty_error": "Write the minutes before publishing.",
+      "drive_ok": "Minutes sent to the minutes document",
+      "drive_failed": "Minutes were published, but did not reach the document",
+      "drive_errors": {
+        "GOOGLE_DRIVE_NOT_CONNECTED": "Connect your Google Drive in your profile settings and publish again.",
+        "GOOGLE_DOCS_FORBIDDEN": "Your Google account cannot edit this document.",
+        "GOOGLE_DOCS_DISABLED": "The Google Docs API is not enabled in the Hub Google Cloud project.",
+        "GOOGLE_DOCS_NOT_FOUND": "Document not found. Check the link in the project meeting settings.",
+        "GOOGLE_DOCS_ERROR": "Google did not respond. Publish again in a few minutes."
+      }
     },
     "transcript": {
       "search": "Search the transcript",

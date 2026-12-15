@@ -63,7 +63,13 @@ export type TMeetingRecording = {
   audio_deleted_at: string | null;
 };
 
-export type TMeetingRecordingDetail = TMeetingRecording & { transcript: TMeetingTranscriptSegment[] };
+/** Resultado do envio da ata ao documento de atas do projeto (só na resposta de publicar; ``null``: sem documento). */
+export type TMeetingMinutesDriveResult = { status: "ok"; url: string } | { status: "error"; code: string };
+
+export type TMeetingRecordingDetail = TMeetingRecording & {
+  transcript: TMeetingTranscriptSegment[];
+  drive?: TMeetingMinutesDriveResult | null;
+};
 
 export type TMeetingBooking = {
   enabled: boolean;

@@ -35,6 +35,7 @@ from plane.db.models import (
     User,
     WorkspaceMember,
 )
+from plane.utils import google_docs
 from plane.utils import meeting_booking as booking
 from plane.utils.meeting_transcription import apply_speaker_names, merge_tracks, transcript_text
 
@@ -523,3 +524,91 @@ class TestSpeakerNames:
         assert "Luisa: Precisamos" in recording.transcript_text
         bad = session_client.patch(url, {"speaker_names": {"1": "Luisa"}}, format="json")
         assert bad.status_code == status.HTTP_400_BAD_REQUEST
+
+
+class TestMinutesDoc:
+    SUMMARY = {
+        "resumo": "Combinaram os posts.",
+        "pauta": ["Peças"],
+        "decisoes": ["Três posts"],
+        "proximos_passos": [{"tarefa": "Roteiro", "responsavel": "Luisa", "prazo": "2026-12-20"}],
+        "pendencias": [],
+    }
+    DOC = {
+        "body": {
+            "content": [
+                {"startIndex": 0, "endIndex": 1, "sectionBreak": {}},
+                {"startIndex": 1, "endIndex": 20, "paragraph": {"paragraphStyle": {"namedStyleType": "TITLE"}}},
+                {"startIndex": 20, "endIndex": 60, "paragraph": {"paragraphStyle": {"namedStyleType": "HEADING_2"}}},
+                {"startIndex": 60, "endIndex": 90, "paragraph": {"paragraphStyle": {"namedStyleType": "NORMAL_TEXT"}}},
+            ]
+        }
+    }
+
+    def test_doc_id_from_link_or_id(self):
+        assert google_docs.doc_id_from("https://docs.google.com/document/d/1Q2nspj7T6RMPRqUZqbSIpP290LpqDJ5kZe7oPswwbig/edit?usp=x") == (
+            "1Q2nspj7T6RMPRqUZqbSIpP290LpqDJ5kZe7oPswwbig"
+        )
+        assert google_docs.doc_id_from("1Q2nspj7T6RMPRqUZqbSIpP290LpqDJ5kZe7oPswwbig")
+        assert google_docs.doc_id_from("https://exemplo.com/x") == ""
+
+    def test_entry_has_the_template_fields(self):
+        lines = google_docs.entry_lines(
+            self.SUMMARY, "Comercial", date(2026, 12, 15), participants=["Giuliano", "Luisa"], item_url="https://h/x"
+        )
+        texts = [text for text, _ in lines]
+        assert lines[0] == ("15 de dezembro de 2026 | Comercial", "h")
+        assert "Participantes: Giuliano, Luisa" in texts
+        assert "- Roteiro (Luisa, até 20/12/2026)" in texts
+        assert texts[-1] == google_docs.SEPARATOR
+
+    def test_first_publish_inserts_above_the_latest_entry(self):
+        lines = google_docs.entry_lines(self.SUMMARY, "Comercial", date(2026, 12, 15))
+        batch = google_docs.plan_requests(self.DOC, "pespo-ata-1", lines)
+        assert batch[0]["insertText"]["location"]["index"] == 20
+        assert not any("deleteContentRange" in r for r in batch)
+        assert batch[-1]["createNamedRange"]["name"] == "pespo-ata-1"
+
+    def test_second_publish_replaces_the_same_entry(self):
+        lines = google_docs.entry_lines(self.SUMMARY, "Comercial", date(2026, 12, 15))
+        doc = {
+            **self.DOC,
+            "namedRanges": {"pespo-ata-1": {"namedRanges": [{"ranges": [{"startIndex": 20, "endIndex": 80}]}]}},
+        }
+        batch = google_docs.plan_requests(doc, "pespo-ata-1", lines)
+        assert batch[0] == {"deleteNamedRange": {"name": "pespo-ata-1"}}
+        assert batch[1]["deleteContentRange"]["range"] == {"startIndex": 20, "endIndex": 80}
+        assert batch[2]["insertText"]["location"]["index"] == 20
+
+    def _publish(self, session_client, issue, create_user, doc_id):
+        issue.project.meeting_minutes_doc_id = doc_id
+        issue.project.save(update_fields=["meeting_minutes_doc_id"])
+        rid = session_client.post(_url("issue-meeting-recordings", issue)).data["id"]
+        session_client.patch(
+            _url("issue-meeting-recording-detail", issue, pk=rid), {"summary": self.SUMMARY}, format="json"
+        )
+        return session_client.post(_url("issue-meeting-recording-publish", issue, pk=rid), {}, format="json")
+
+    def test_publish_without_a_doc_does_not_touch_google(self, session_client, issue, create_user):
+        with mock.patch("plane.app.views.issue.meeting_recording.google_docs.upsert_entry") as upsert:
+            done = self._publish(session_client, issue, create_user, "")
+        assert done.status_code == status.HTTP_200_OK and done.data["drive"] is None
+        upsert.assert_not_called()
+
+    def test_publish_reports_a_missing_google_connection_but_still_publishes(self, session_client, issue, create_user):
+        done = self._publish(session_client, issue, create_user, "1Q2nspj7T6RMPRqUZqbSIpP290LpqDJ5kZe7oPswwbig")
+        assert done.status_code == status.HTTP_200_OK
+        assert done.data["summary_status"] == "published"
+        assert done.data["drive"] == {"status": "error", "code": "GOOGLE_DRIVE_NOT_CONNECTED"}
+
+    def test_publish_sends_to_the_doc(self, session_client, issue, create_user):
+        doc = "1Q2nspj7T6RMPRqUZqbSIpP290LpqDJ5kZe7oPswwbig"
+        with (
+            mock.patch(
+                "plane.app.views.issue.meeting_recording.get_drive_access_token", return_value=(object(), "tok")
+            ),
+            mock.patch("plane.app.views.issue.meeting_recording.google_docs.upsert_entry", return_value="https://d") as up,
+        ):
+            done = self._publish(session_client, issue, create_user, doc)
+        assert done.data["drive"] == {"status": "ok", "url": "https://d"}
+        assert up.call_args.args[0] == "tok" and up.call_args.args[1] == doc

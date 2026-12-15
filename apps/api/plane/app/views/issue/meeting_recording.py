@@ -11,6 +11,8 @@ para convidados (``team_only_comments``) e não notifica ninguém por e-mail."""
 # Python imports
 import uuid
 
+import requests
+
 # Django imports
 from django.conf import settings
 from django.db import transaction
@@ -38,7 +40,10 @@ from plane.db.models import (
 )
 from plane.db.models.meeting_recording import AUDIO_TRACKS, MIX_TRACK, TRACKS
 from plane.settings.storage import S3Storage
+from plane.app.views.user.google_drive import get_drive_access_token
+from plane.utils import google_docs
 from plane.utils.exception_logger import log_exception
+from plane.utils.host import base_host
 from plane.utils.meeting_summary import clean_summary, empty_summary, summary_html
 from plane.utils.meeting_transcription import apply_speaker_names, transcript_text
 from plane.utils.team_only_comments import MEETING_CLIENT_SOURCE, MEETING_TEAM_SOURCE
@@ -275,6 +280,47 @@ class MeetingRecordingDetailEndpoint(BaseAPIView):
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
+def _send_to_minutes_doc(request, recording, summary, title):
+    """Acrescenta (ou troca) a ata no documento corrido de atas do projeto, com a conta Google de quem publicou.
+    Nunca derruba a publicação: devolve ``None`` se o projeto não tem documento, senão o resultado para a tela."""
+    doc_id = recording.issue.project.meeting_minutes_doc_id
+    if not doc_id:
+        return None
+    try:
+        connection, access_token = get_drive_access_token(request.user)
+    except Exception as e:
+        log_exception(e)
+        return {"status": "error", "code": "GOOGLE_DRIVE_REFRESH_FAILED"}
+    if not connection:
+        return {"status": "error", "code": "GOOGLE_DRIVE_NOT_CONNECTED"}
+    issue = recording.issue
+    creator = recording.created_by
+    people = [(creator.display_name or creator.first_name)] if creator else []
+    people += [segment["name"] for segment in recording.transcript or [] if segment.get("name")]
+    lines = google_docs.entry_lines(
+        summary,
+        title,
+        timezone.localtime(recording.started_at).date(),
+        participants=list(dict.fromkeys(person for person in people if person)),
+        item_url=f"{base_host(request=request, is_app=True)}/{issue.workspace.slug}/browse/"
+        f"{issue.project.identifier}-{issue.sequence_id}/",
+    )
+    try:
+        url = google_docs.upsert_entry(access_token, doc_id, google_docs.range_name(recording.id), lines)
+    except requests.HTTPError as e:
+        log_exception(e)
+        code = e.response.status_code if e.response is not None else 0
+        if code in (401, 403):
+            body = (e.response.text or "") if e.response is not None else ""
+            disabled = "SERVICE_DISABLED" in body
+            return {"status": "error", "code": "GOOGLE_DOCS_DISABLED" if disabled else "GOOGLE_DOCS_FORBIDDEN"}
+        return {"status": "error", "code": "GOOGLE_DOCS_NOT_FOUND" if code == 404 else "GOOGLE_DOCS_ERROR"}
+    except requests.RequestException as e:
+        log_exception(e)
+        return {"status": "error", "code": "GOOGLE_DOCS_ERROR"}
+    return {"status": "ok", "url": url}
+
+
 class MeetingRecordingPublishEndpoint(BaseAPIView):
     """Publica a ata no item como comentário (ou atualiza o que já foi publicado)."""
 
@@ -328,7 +374,9 @@ class MeetingRecordingPublishEndpoint(BaseAPIView):
                     "updated_at",
                 ]
             )
-        return Response(recording_data(recording, detail=True), status=status.HTTP_200_OK)
+        data = recording_data(recording, detail=True)
+        data["drive"] = _send_to_minutes_doc(request, recording, summary, recording.title or issue.name)
+        return Response(data, status=status.HTTP_200_OK)
 
 
 class MeetingRecordingSubtasksEndpoint(BaseAPIView):

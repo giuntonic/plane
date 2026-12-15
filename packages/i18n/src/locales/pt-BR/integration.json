@@ -611,7 +611,16 @@
       "client_visible_hint": "Desligado, só a equipe vê a ata.",
       "published": "Ata publicada no item",
       "published_at": "Publicada em {date}",
-      "empty_error": "Escreva a ata antes de publicar."
+      "empty_error": "Escreva a ata antes de publicar.",
+      "drive_ok": "Ata enviada ao documento de atas",
+      "drive_failed": "A ata foi publicada, mas não foi para o documento",
+      "drive_errors": {
+        "GOOGLE_DRIVE_NOT_CONNECTED": "Conecte o seu Google Drive nas configurações do perfil e publique de novo.",
+        "GOOGLE_DOCS_FORBIDDEN": "Sua conta Google não pode editar esse documento.",
+        "GOOGLE_DOCS_DISABLED": "A API do Google Docs não está ativada no projeto do Google Cloud do Hub.",
+        "GOOGLE_DOCS_NOT_FOUND": "O documento não foi encontrado. Confira o link nas configurações de reuniões do projeto.",
+        "GOOGLE_DOCS_ERROR": "O Google não respondeu. Publique de novo em alguns minutos."
+      }
     },
     "transcript": {
       "search": "Buscar na transcrição",
