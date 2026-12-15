@@ -36,6 +36,7 @@ from plane.db.models import (
     WorkspaceMember,
 )
 from plane.utils import meeting_booking as booking
+from plane.utils.meeting_summary import SummaryError, draft_summary
 from plane.utils.meeting_transcription import merge_tracks
 
 SP = ZoneInfo("America/Sao_Paulo")
@@ -485,3 +486,27 @@ class TestMeetingBooking:
         )
         project.save()
         assert guest.get(_url("issue-meeting-slots", issue)).status_code == status.HTTP_409_CONFLICT
+
+
+class TestDraftSummary:
+    def test_prompt_has_the_date_and_hallucinated_names_are_dropped(self, create_user):
+        reply = {
+            "resumo": "Combinaram os posts.",
+            "proximos_passos": [{"tarefa": "Roteiro", "responsavel": "Alguém de fora", "prazo": "amanhã"}],
+        }
+        fake = mock.Mock()
+        fake.json.return_value = {"response": json.dumps(reply)}
+        with (
+            override_settings(MEETING_SUMMARY_ENGINE="ollama", OLLAMA_URL="http://ollama:11434"),
+            mock.patch("plane.utils.meeting_summary.requests.post", return_value=fake) as post,
+        ):
+            draft = draft_summary("[00:01] Ana: roteiro", "Posts", [create_user], when=datetime(2026, 12, 15))
+        assert "15/12/2026" in post.call_args.kwargs["json"]["prompt"]
+        step = draft["proximos_passos"][0]
+        assert step["responsavel_id"] is None and step["prazo"] is None
+
+    def test_off_and_too_long(self, create_user):
+        with override_settings(MEETING_SUMMARY_ENGINE="none"):
+            assert draft_summary("texto", "x", [create_user]) is None
+        with override_settings(MEETING_SUMMARY_ENGINE="ollama"), pytest.raises(SummaryError):
+            draft_summary("a" * 60001, "x", [create_user])

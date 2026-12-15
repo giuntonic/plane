@@ -24,13 +24,17 @@ LIST_FIELDS = ("pauta", "decisoes", "pendencias")
 MAX_ITEMS = 50
 MAX_TEXT = 5000
 MAX_LINE = 1000
+# O modelo local tem contexto de ~24 mil tokens (OLLAMA_NUM_CTX): acima disso o Ollama cortaria o começo da
+# transcrição em silêncio, e a ata sairia sem o início da reunião. Melhor não gerar e a equipe escrever.
+MAX_TRANSCRIPT_CHARS = 60000
 
 PROMPT = (
     "Você recebe a transcrição de uma reunião de uma agência de marketing (Pespo), com o tempo e quem falou em "
-    "cada linha. O item de trabalho da reunião é: {issue}. As pessoas da equipe são: {team}.\n"
+    "cada linha. O item de trabalho da reunião é: {issue}. A reunião foi em {when}. As pessoas da equipe são: {team}.\n"
     "Responda só com um JSON com as chaves: resumo (3 a 5 frases), pauta (lista de tópicos), decisoes (lista), "
     "proximos_passos (lista de objetos com tarefa, responsavel e prazo no formato AAAA-MM-DD; use null quando "
-    "não foi dito) e pendencias (lista). Escreva em português do Brasil e não invente nada que não esteja na "
+    "não foi dito e nunca invente um prazo ou um responsável; resolva \"sexta\" ou \"semana que vem\" pela data "
+    "da reunião) e pendencias (lista). Escreva em português do Brasil e não invente nada que não esteja na "
     "transcrição.\n\nTRANSCRIÇÃO:\n{transcript}"
 )
 
@@ -137,15 +141,22 @@ def summary_html(summary, title, when):
     return "".join(parts)
 
 
-def draft_summary(transcript, issue_name, members):
+def draft_summary(transcript, issue_name, members, when=None):
     """O rascunho automático da ata, ou ``None`` quando não há motor configurado."""
     engine = (settings.MEETING_SUMMARY_ENGINE or "none").lower()
     if engine == "none" or not transcript.strip():
         return None
     if engine != "ollama":
         raise SummaryError(f"motor de resumo desconhecido: {engine}")
+    if len(transcript) > MAX_TRANSCRIPT_CHARS:
+        raise SummaryError("a transcrição é longa demais para o rascunho automático; escreva a ata à mão")
     team = ", ".join(sorted({m.display_name or m.first_name for m in members if m.display_name or m.first_name}))
-    prompt = PROMPT.format(issue=issue_name, team=team or "(não informado)", transcript=transcript)
+    prompt = PROMPT.format(
+        issue=issue_name,
+        when=when.strftime("%d/%m/%Y") if when else "(data não informada)",
+        team=team or "(não informado)",
+        transcript=transcript,
+    )
     try:
         response = requests.post(
             f"{settings.OLLAMA_URL.rstrip('/')}/api/generate",

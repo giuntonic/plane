@@ -16,6 +16,7 @@ import logging
 import os
 import tempfile
 from datetime import timedelta
+from zoneinfo import ZoneInfo
 
 # Django imports
 from django.conf import settings
@@ -169,7 +170,12 @@ def transcribe_meeting(recording_id):
     error = ""
     if recording.summary_status == MeetingRecording.SummaryStatus.NONE:
         try:
-            draft = draft_summary(recording.transcript_text, recording.issue.name, _members(recording))
+            draft = draft_summary(
+                recording.transcript_text,
+                recording.issue.name,
+                _members(recording),
+                when=recording.started_at.astimezone(ZoneInfo("America/Sao_Paulo")),
+            )
             if draft:
                 recording.summary = draft
                 recording.summary_status = MeetingRecording.SummaryStatus.DRAFT
