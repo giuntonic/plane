@@ -620,7 +620,13 @@
       "others": "Participantes",
       "no_results": "Nada encontrado.",
       "audio_deleted": "O áudio já foi apagado (prazo de guarda). A transcrição continua.",
-      "model": "Transcrito com o modelo {model}"
+      "model": "Transcrito com o modelo {model}",
+      "name_speaker": "Dar nome a quem falou",
+      "name_placeholder": "Nome",
+      "name_save": "Salvar",
+      "name_apply_all": "Aplicar a todos sem nome",
+      "name_clear": "Tirar o nome",
+      "name_error": "Não foi possível salvar o nome."
     }
   },
   "meeting_booking": {

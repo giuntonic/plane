@@ -108,6 +108,31 @@ def transcript_text(segments, recorder_name):
     lines = []
     for segment in segments:
         minutes, seconds = divmod(int(segment["start"]), 60)
-        who = recorder_name if segment["speaker"] == "recorder" else "Participantes"
+        who = recorder_name if segment["speaker"] == "recorder" else segment.get("name") or "Participantes"
         lines.append(f"[{minutes:02d}:{seconds:02d}] {who}: {segment['text']}")
     return "\n".join(lines)
+
+
+MAX_SPEAKER_NAME = 80
+
+
+def apply_speaker_names(segments, names):
+    """Põe (ou tira) o nome de quem falou nos trechos "others". ``names`` é ``{posição: nome}``; nome vazio ou
+    ``None`` tira. Levanta ``ValueError`` se a posição não existir ou não for de "others"; o trecho de quem
+    gravou usa sempre o nome dele e não muda."""
+    if not isinstance(names, dict):
+        raise ValueError("speaker_names must be an object")
+    result = [dict(segment) for segment in segments]
+    for key, value in names.items():
+        try:
+            index = int(key)
+        except (TypeError, ValueError):
+            raise ValueError("invalid segment") from None
+        if not 0 <= index < len(result) or result[index].get("speaker") != "others":
+            raise ValueError("invalid segment")
+        name = " ".join(str(value or "").split())[:MAX_SPEAKER_NAME]
+        if name:
+            result[index]["name"] = name
+        else:
+            result[index].pop("name", None)
+    return result
