@@ -67,7 +67,11 @@ export class MeetingRecordingService extends APIService {
     return unwrap(this.get(this.path(ref, id)));
   }
 
-  update(ref: TIssueRef, id: string, data: { summary?: TMeetingSummary; title?: string }) {
+  update(
+    ref: TIssueRef,
+    id: string,
+    data: { summary?: TMeetingSummary; title?: string; speaker_names?: Record<string, string | null> }
+  ) {
     return unwrap<TMeetingRecordingDetail>(this.patch(this.path(ref, id), data));
   }
 

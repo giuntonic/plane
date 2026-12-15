@@ -620,7 +620,13 @@
       "others": "Participants",
       "no_results": "Nothing found.",
       "audio_deleted": "The audio was deleted (retention period). The transcript stays.",
-      "model": "Transcribed with the {model} model"
+      "model": "Transcribed with the {model} model",
+      "name_speaker": "Name the speaker",
+      "name_placeholder": "Name",
+      "name_save": "Save",
+      "name_apply_all": "Apply to all unnamed",
+      "name_clear": "Remove name",
+      "name_error": "Could not save the name."
     }
   },
   "meeting_booking": {

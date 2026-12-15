@@ -40,6 +40,7 @@ from plane.db.models.meeting_recording import AUDIO_TRACKS, MIX_TRACK, TRACKS
 from plane.settings.storage import S3Storage
 from plane.utils.exception_logger import log_exception
 from plane.utils.meeting_summary import clean_summary, empty_summary, summary_html
+from plane.utils.meeting_transcription import apply_speaker_names, transcript_text
 from plane.utils.team_only_comments import MEETING_CLIENT_SOURCE, MEETING_TEAM_SOURCE
 
 MAX_SEQ = 100_000
@@ -227,6 +228,16 @@ class MeetingRecordingDetailEndpoint(BaseAPIView):
         if "title" in request.data:
             recording.title = str(request.data.get("title") or "").strip()[:1024] or recording.issue.name
             fields.append("title")
+        if "speaker_names" in request.data:
+            try:
+                recording.transcript = apply_speaker_names(recording.transcript or [], request.data.get("speaker_names"))
+            except ValueError as e:
+                return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+            creator = recording.created_by
+            recording.transcript_text = transcript_text(
+                recording.transcript, (creator.display_name or creator.first_name) if creator else ""
+            )
+            fields += ["transcript", "transcript_text"]
         if "summary" in request.data:
             try:
                 recording.summary = clean_summary(request.data.get("summary"), _team_member_ids(project_id))

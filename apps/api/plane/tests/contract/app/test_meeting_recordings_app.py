@@ -37,7 +37,7 @@ from plane.db.models import (
 )
 from plane.utils import meeting_booking as booking
 from plane.utils.meeting_summary import SummaryError, draft_summary
-from plane.utils.meeting_transcription import merge_tracks
+from plane.utils.meeting_transcription import apply_speaker_names, merge_tracks, transcript_text
 
 SP = ZoneInfo("America/Sao_Paulo")
 
@@ -510,3 +510,40 @@ class TestDraftSummary:
             assert draft_summary("texto", "x", [create_user]) is None
         with override_settings(MEETING_SUMMARY_ENGINE="ollama"), pytest.raises(SummaryError):
             draft_summary("a" * 60001, "x", [create_user])
+
+class TestSpeakerNames:
+    SEGMENTS = [
+        {"start": 1.0, "end": 4.0, "speaker": "others", "text": "Precisamos de três posts"},
+        {"start": 5.0, "end": 7.0, "speaker": "recorder", "text": "Combinado então"},
+    ]
+
+    def test_names_only_the_others_and_clears(self):
+        named = apply_speaker_names(self.SEGMENTS, {"0": "  Luisa   Petrucci "})
+        assert named[0]["name"] == "Luisa Petrucci"
+        assert "name" not in self.SEGMENTS[0]
+        assert "name" not in apply_speaker_names(named, {"0": ""})[0]
+        assert "[00:01] Luisa Petrucci: Precisamos" in transcript_text(named, "Giuliano")
+        assert "[00:05] Giuliano: Combinado" in transcript_text(named, "Giuliano")
+        for bad in ({"1": "Alguém"}, {"9": "Alguém"}, {"x": "Alguém"}, ["0"]):
+            with pytest.raises(ValueError):
+                apply_speaker_names(self.SEGMENTS, bad)
+
+    def test_patch_saves_names_and_rebuilds_the_text(self, session_client, issue, create_user):
+        create_user.display_name = "Giuliano"
+        create_user.save()
+        recording = MeetingRecording(
+            issue=issue,
+            project=issue.project,
+            started_at=timezone.now(),
+            status=MeetingRecording.Status.READY,
+            transcript=self.SEGMENTS,
+        )
+        recording.save(created_by_id=create_user.id)
+        url = _url("issue-meeting-recording-detail", issue, pk=str(recording.id))
+        ok = session_client.patch(url, {"speaker_names": {"0": "Luisa"}}, format="json")
+        assert ok.status_code == status.HTTP_200_OK
+        assert ok.data["transcript"][0]["name"] == "Luisa"
+        recording.refresh_from_db()
+        assert "Luisa: Precisamos" in recording.transcript_text
+        bad = session_client.patch(url, {"speaker_names": {"1": "Luisa"}}, format="json")
+        assert bad.status_code == status.HTTP_400_BAD_REQUEST

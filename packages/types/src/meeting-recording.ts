@@ -31,6 +31,8 @@ export type TMeetingTranscriptSegment = {
   start: number;
   end: number;
   speaker: "recorder" | "others";
+  /** Nome que a equipe deu a quem falou (só nos trechos "others"). */
+  name?: string;
   text: string;
 };
 
