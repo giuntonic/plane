@@ -2,3 +2,5 @@
 # faster-whisper não tem wheel para musl, então não entra na imagem Alpine da api.
 -r production.txt
 faster-whisper==1.1.1
+# O faster-whisper 1.1.1 chama av.open(metadata_errors=...), que o av 19 não aceita (falha em 15/12/2026).
+av==13.1.0
